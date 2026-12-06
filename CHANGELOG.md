@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.2.0...uxm-auth-v0.3.0) (2026-12-06)
+
+
+### Features
+
+* **common:** use a Blysis website's members as the password accounts ([#32](https://github.com/UXPLIMA/uxm-auth/issues/32)) ([91cad4d](https://github.com/UXPLIMA/uxm-auth/commit/91cad4de7f07b9a4a6cac47b28fc173227ebbc71))
+
+
+### Bug Fixes
+
+* **paper:** answer every press on a screen that waits for the server ([#31](https://github.com/UXPLIMA/uxm-auth/issues/31)) ([8474bd1](https://github.com/UXPLIMA/uxm-auth/commit/8474bd1fd0c70904e1208e536f7df1a9656418a0))
+* **velocity:** keep the proxy shut after any failed start ([#30](https://github.com/UXPLIMA/uxm-auth/issues/30)) ([2bb8f59](https://github.com/UXPLIMA/uxm-auth/commit/2bb8f59735e03a096613b3470c56120d807bc4a5))
+
 ## [0.2.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.1.0...uxm-auth-v0.2.0) (2026-11-06)
 
 This release closes the holes a full security audit found. Read **Before you update** first if you run a network.
