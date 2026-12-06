@@ -2,16 +2,22 @@
 
 ## [0.3.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.2.0...uxm-auth-v0.3.0) (2026-12-06)
 
+### Added
 
-### Features
+- `blysis` in `config.conf`: the members of a Blysis website are the password accounts, so a player has one name and one password for the website and the game. A member who joins gets an account at once, `/register` in game makes a member, and a password changed on either side works on the other. A member banned or deleted on the website cannot log in or resume a session. Removing an account in game keeps the member. Off by default, and it cannot be on together with `website-table`. `docs/user/blysis.md` explains the setup and the database rights it needs.
+- Passwords in Blysis' scrypt format are read, and written while Blysis is set to scrypt.
+- The `login.closed` message line, in every language.
 
-* **common:** use a Blysis website's members as the password accounts ([#32](https://github.com/UXPLIMA/uxm-auth/issues/32)) ([91cad4d](https://github.com/UXPLIMA/uxm-auth/commit/91cad4de7f07b9a4a6cac47b28fc173227ebbc71))
+### Changed
 
+- A proxy whose start failed refuses players in the operator's language when it read the messages, instead of always in English.
 
-### Bug Fixes
+### Fixed
 
-* **paper:** answer every press on a screen that waits for the server ([#31](https://github.com/UXPLIMA/uxm-auth/issues/31)) ([8474bd1](https://github.com/UXPLIMA/uxm-auth/commit/8474bd1fd0c70904e1208e536f7df1a9656418a0))
-* **velocity:** keep the proxy shut after any failed start ([#30](https://github.com/UXPLIMA/uxm-auth/issues/30)) ([2bb8f59](https://github.com/UXPLIMA/uxm-auth/commit/2bb8f59735e03a096613b3470c56120d807bc4a5))
+- A proxy whose start failed on an error rather than an exception, such as a class that does not load, kept no login running and let everybody in. Any failed start now refuses every connection.
+- A Bedrock player could pass through Floodgate into a proxy whose start had failed. The locked proxy now refuses them at the pre-login and again at the login.
+- When the database stopped answering while the proxy ran, the address check let connections on to the login. They are refused now, with a warning in the console.
+- A press on a login screen could get no answer, so the player sat on "Waiting for Server" until the login timed out. The screen now closes or shows the login again, and the console says why.
 
 ## [0.2.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.1.0...uxm-auth-v0.2.0) (2026-11-06)
 
