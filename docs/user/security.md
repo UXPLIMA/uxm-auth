@@ -109,6 +109,30 @@ cooldown and length, and `required-at-registration`, which holds a password acco
 address (it holds nobody while mail is off). Mail failures are told to the player and once to the console, never
 with the address.
 
+A mail file starts with a `Subject:` line, then a blank line, then the text. `{player}`, `{server}` (the
+`from-name`), `{code}` and `{minutes}` are filled in both. The mails are `verify` (`/email add`), `login-code`
+(the second step by mail) and `recovery` (`/recover`).
+
+To give a mail the server's look, put an HTML file of the same name beside its text file, as
+`mail/verify_en.html` beside `mail/verify_en.txt`. The mail then goes with both: a mail program that shows HTML
+shows the page, any other shows the text. The subject still comes from the text file, and the page is used only
+in the language of the text, so the two never differ. Values are escaped in the page, so a name never becomes
+markup. Pictures load from an address (`<img src="https://...">`); many mail programs hide them until the
+reader allows it, so keep the code in text, not in a picture. Mail programs ignore `<style>` blocks and scripts
+in places, so style each tag inline:
+
+```html
+<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;background:#16161d;color:#e6e6e6">
+  <img src="https://example.com/logo.png" alt="{server}" width="120">
+  <p>Hello {player},</p>
+  <p>Type this on {server} to confirm this address:</p>
+  <p style="font-size:28px;font-weight:bold;letter-spacing:4px;color:#7ed957">/email confirm {code}</p>
+  <p style="color:#9a9aa5">The code works for {minutes} minutes. If you did not ask for it, ignore this mail.</p>
+</div>
+```
+
+The plugin reads the files on every mail, so a change takes effect without a reload.
+
 When a code went is kept apart from the code, so a code that is spent, used up or past its time keeps its
 cooldown, and `codes-per-day` caps how many codes of one kind an account is sent in a day; login codes, which only
 a right password sends, keep the cooldown but are not capped. `/recover` answers an ask the same way whether the

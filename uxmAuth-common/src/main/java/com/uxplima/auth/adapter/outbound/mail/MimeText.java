@@ -8,12 +8,14 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * The text of a plain mail as RFC 5322 and MIME want it. A subject or a name outside ASCII goes as UTF-8 encoded
- * words, folded so no header line passes 78 characters; the body goes in base64, so no line of it can start with a
- * dot or pass 76 characters, whatever the mail file holds.
+ * The text of a mail as RFC 5322 and MIME want it. A subject or a name outside ASCII goes as UTF-8 encoded words,
+ * folded so no header line passes 78 characters; every body goes in base64, so no line of it can start with a dot
+ * or pass 76 characters, whatever the mail file holds. A mail with a page goes as {@code multipart/alternative}:
+ * the text first, the page last, so a program shows the richest part it can.
  */
 final class MimeText {
 
@@ -26,16 +28,24 @@ final class MimeText {
 
     private MimeText() {}
 
-    /** The whole message, headers and body, with CRLF line ends. */
+    /**
+     * The whole message, headers and body, with CRLF line ends.
+     *
+     * @param html the mail as a page, which joins the text as its alternative
+     * @param boundary what parts the two, unused for a mail without a page
+     */
     static String message(
             String fromName,
             String fromAddress,
             String to,
             String subject,
             String body,
+            Optional<String> html,
             ZonedDateTime date,
-            String messageId) {
+            String messageId,
+            String boundary) {
         Objects.requireNonNull(body, "body");
+        Objects.requireNonNull(html, "html");
         StringBuilder text = new StringBuilder();
         header(text, "From", phrase(fromName) + " <" + fromAddress + ">");
         header(text, "To", "<" + to + ">");
@@ -43,7 +53,24 @@ final class MimeText {
         header(text, "Date", DateTimeFormatter.RFC_1123_DATE_TIME.format(date.withZoneSameInstant(ZoneOffset.UTC)));
         header(text, "Message-ID", "<" + messageId + ">");
         header(text, "MIME-Version", "1.0");
-        header(text, "Content-Type", "text/plain; charset=UTF-8");
+        if (html.isEmpty()) {
+            part(text, "text/plain", body);
+            return text.toString();
+        }
+        // The boundary never shows inside a part: every part is base64, which has no dash.
+        header(text, "Content-Type", "multipart/alternative; boundary=\"" + boundary + "\"");
+        text.append(CRLF);
+        text.append("--").append(boundary).append(CRLF);
+        part(text, "text/plain", body);
+        text.append("--").append(boundary).append(CRLF);
+        part(text, "text/html", html.get());
+        text.append("--").append(boundary).append("--").append(CRLF);
+        return text.toString();
+    }
+
+    /** One body in base64, after its two headers and the blank line that ends them. */
+    private static void part(StringBuilder text, String type, String body) {
+        header(text, "Content-Type", type + "; charset=UTF-8");
         header(text, "Content-Transfer-Encoding", "base64");
         text.append(CRLF);
         String crlf = body.replace("\r\n", "\n").replace("\n", CRLF);
@@ -52,7 +79,6 @@ final class MimeText {
             text.append(encoded, start, Math.min(encoded.length(), start + LINE))
                     .append(CRLF);
         }
-        return text.toString();
     }
 
     private static void header(StringBuilder text, String name, String value) {

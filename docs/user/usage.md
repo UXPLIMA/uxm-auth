@@ -25,7 +25,7 @@ every login, and the console names the cause. Fix it and restart.
 | `screens.conf` | Where a waiting player stands and every dialog they read: register, login, code, recover, captcha, pin pad, rules. |
 | `theme.conf` | Colours and glyphs of the interface. |
 | `messages/messages_<language>.conf` | Every line a player reads. English and Turkish ship; a new file is a new language. |
-| `mail/<kind>_<language>.txt` | The mails: `login-code`, `recover` and `verify`, one per language. |
+| `mail/<kind>_<language>.txt` | The mails: `login-code`, `recovery` and `verify`, one per language. A `.html` file of the same name beside one sends it as a page too. |
 | `menus/info.conf` | The staff window of `/uxmauth info`. |
 | `passwords/common.txt` | Passwords too common to accept. |
 | `imports/<source>.conf` | How each supported login plugin keeps its accounts. |

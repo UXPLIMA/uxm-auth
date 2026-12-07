@@ -101,11 +101,13 @@ public final class SmtpMailer implements Mailer, AutoCloseable {
                 to.value(),
                 mail.get().subject(),
                 mail.get().body(),
+                mail.get().html(),
                 ZonedDateTime.now(clock),
                 UUID.randomUUID() + "@"
                         + EmailAddress.parse(now.fromAddress())
                                 .map(EmailAddress::domain)
-                                .orElse("uxmauth"));
+                                .orElse("uxmauth"),
+                "uxmauth-" + UUID.randomUUID().toString().replace("-", ""));
         try {
             client.send(now, to.value(), message);
             return Outcome.SENT;

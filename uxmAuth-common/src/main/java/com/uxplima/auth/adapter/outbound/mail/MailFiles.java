@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +22,9 @@ import com.uxplima.uxmlib.config.ConfigException;
 /**
  * The mails in the data folder, one file per kind and language: {@code login-code_tr.txt}. A file starts with a
  * {@code Subject:} line, then a blank line, then the body; {@code {code}} and the other placeholders are filled
- * in both. The languages are the files: an operator who writes {@code login-code_de.txt} has German mail.
+ * in both. The languages are the files: an operator who writes {@code login-code_de.txt} has German mail. A
+ * {@code login-code_tr.html} beside the text file is the same mail as a page, its values escaped as HTML; the
+ * text stays as the part a program without HTML shows, and the subject is still the text file's.
  */
 public final class MailFiles {
 
@@ -30,6 +33,7 @@ public final class MailFiles {
 
     private static final String SUBJECT = "Subject:";
     private static final String SUFFIX = ".txt";
+    private static final String HTML = ".html";
 
     private final Path folder;
 
@@ -38,11 +42,12 @@ public final class MailFiles {
         this.folder = Objects.requireNonNull(folder, "folder");
     }
 
-    /** A mail with its placeholders filled. */
-    public record Filled(String subject, String body) {
+    /** A mail with its placeholders filled, and its page when the language has one. */
+    public record Filled(String subject, String body, Optional<String> html) {
         public Filled {
             Objects.requireNonNull(subject, "subject");
             Objects.requireNonNull(body, "body");
+            Objects.requireNonNull(html, "html");
         }
     }
 
@@ -75,15 +80,19 @@ public final class MailFiles {
 
     /**
      * The mail of this kind in the language, else in the server's own, else in English, with the values in
-     * place; nothing when no file of the kind can be read or one has no subject line.
+     * place; nothing when no text file of the kind can be read or one has no subject line. The page is the HTML
+     * file of the same language as the text, so the two never tell the mail in different languages.
      */
     public Optional<Filled> fill(Mailer.Kind kind, Locale language, Locale fallback, Map<String, String> values) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(values, "values");
         for (String tag : tags(language, fallback)) {
-            Path file = folder.resolve(kind.file() + "_" + tag + SUFFIX);
+            String name = kind.file() + "_" + tag;
+            Path file = folder.resolve(name + SUFFIX);
             if (Files.isRegularFile(file)) {
-                return read(file).map(mail -> new Filled(filled(mail.subject(), values), filled(mail.body(), values)));
+                Optional<String> page = text(folder.resolve(name + HTML)).map(html -> filled(html, escaped(values)));
+                return read(file)
+                        .map(mail -> new Filled(filled(mail.subject(), values), filled(mail.body(), values), page));
             }
         }
         return Optional.empty();
@@ -102,19 +111,53 @@ public final class MailFiles {
     }
 
     private static Optional<Filled> read(Path file) {
-        String text;
-        try {
-            text = Files.readString(file, StandardCharsets.UTF_8).replace("\r\n", "\n");
-        } catch (IOException unreadable) {
+        Optional<String> read = text(file);
+        if (read.isEmpty()) {
             return Optional.empty();
         }
+        String text = read.get();
         int end = text.indexOf('\n');
         String first = end < 0 ? text : text.substring(0, end);
         if (!first.startsWith(SUBJECT)) {
             return Optional.empty();
         }
         String body = end < 0 ? "" : text.substring(end + 1);
-        return Optional.of(new Filled(first.substring(SUBJECT.length()).strip(), body.strip()));
+        return Optional.of(new Filled(first.substring(SUBJECT.length()).strip(), body.strip(), Optional.empty()));
+    }
+
+    /** The file with LF line ends; nothing when it is missing or cannot be read. */
+    private static Optional<String> text(Path file) {
+        if (!Files.isRegularFile(file)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Files.readString(file, StandardCharsets.UTF_8).replace("\r\n", "\n"));
+        } catch (IOException unreadable) {
+            return Optional.empty();
+        }
+    }
+
+    /** The values as text inside HTML: a name or server name can never become markup. */
+    private static Map<String, String> escaped(Map<String, String> values) {
+        Map<String, String> escaped = new HashMap<>();
+        values.forEach((key, value) -> escaped.put(key, escaped(value)));
+        return escaped;
+    }
+
+    private static String escaped(String value) {
+        StringBuilder text = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '&' -> text.append("&amp;");
+                case '<' -> text.append("&lt;");
+                case '>' -> text.append("&gt;");
+                case '"' -> text.append("&quot;");
+                case '\'' -> text.append("&#39;");
+                default -> text.append(c);
+            }
+        }
+        return text.toString();
     }
 
     private static String filled(String text, Map<String, String> values) {
