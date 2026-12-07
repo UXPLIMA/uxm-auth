@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.3.0...uxm-auth-v0.4.0) (2026-12-07)
+
+
+### Features
+
+* **common:** send a mail as HTML when the operator writes a page ([#35](https://github.com/UXPLIMA/uxm-auth/issues/35)) ([cfb9db9](https://github.com/UXPLIMA/uxm-auth/commit/cfb9db9dab909d7f97a7c36115567fa52debfb08)), closes [#34](https://github.com/UXPLIMA/uxm-auth/issues/34)
+
 ## [0.3.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.2.0...uxm-auth-v0.3.0) (2026-12-06)
 
 ### Added
