@@ -2,10 +2,13 @@
 
 ## [0.4.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.3.0...uxm-auth-v0.4.0) (2026-12-07)
 
+### Added
 
-### Features
+- A mail can look like the server's own: put `mail/<kind>_<language>.html` beside the `.txt` of the same name, as `mail/verify_en.html` beside `mail/verify_en.txt`, and the mail goes with both. A mail program that shows HTML shows the page, any other the text. The subject still comes from the text file, `{player}`, `{server}`, `{code}` and `{minutes}` work in the page with their values escaped, and pictures load from an address. Without a page nothing changes. `docs/user/security.md` has an example page.
 
-* **common:** send a mail as HTML when the operator writes a page ([#35](https://github.com/UXPLIMA/uxm-auth/issues/35)) ([cfb9db9](https://github.com/UXPLIMA/uxm-auth/commit/cfb9db9dab909d7f97a7c36115567fa52debfb08)), closes [#34](https://github.com/UXPLIMA/uxm-auth/issues/34)
+### Fixed
+
+- `docs/user/usage.md` named the recovery mail `recover`; its file is `recovery_<language>.txt`.
 
 ## [0.3.0](https://github.com/UXPLIMA/uxm-auth/compare/uxm-auth-v0.2.0...uxm-auth-v0.3.0) (2026-12-06)
 
