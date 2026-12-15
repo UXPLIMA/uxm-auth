@@ -1,0 +1,147 @@
+name: uxmAuth
+version: '${version}'
+main: com.uxplima.auth.paper.bootstrap.AuthPlugin
+api-version: '26.3'
+authors: ['UXPLIMA']
+description: 'Registration, login and premium identity, on one server or a whole network.'
+website: 'https://www.uxplima.com'
+folia-supported: true
+
+dependencies:
+  server:
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+    Vault:
+      load: BEFORE
+      required: false
+    ViaVersion:
+      load: BEFORE
+      required: false
+    floodgate:
+      load: BEFORE
+      required: false
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+
+permissions:
+  uxmauth.language:
+    description: Choose the language you read this plugin in
+    default: true
+  uxmauth.login:
+    description: Log in with a password
+    default: true
+  uxmauth.register:
+    description: Make an account with a password
+    default: true
+  uxmauth.logout:
+    description: Log out and wait at the door again
+    default: true
+  uxmauth.claim:
+    description: Say a name is yours, and prove it on the next connection
+    default: true
+  uxmauth.premium:
+    description: Prove your name on the next connection and log in without a password from then on
+    default: true
+  uxmauth.unregister:
+    description: Delete your own account, confirmed by your password or 2FA code
+    default: true
+  uxmauth.cracked:
+    description: Turn your premium account cracked and log in with a password from now on
+    default: true
+  uxmauth.captcha:
+    description: Answer the captcha with the code you were shown
+    default: true
+  uxmauth.session:
+    description: Choose whether a join from the same address skips the password
+    default: true
+  uxmauth.2fa:
+    description: Turn a code from an authenticator app after the password on and off
+    default: true
+  uxmauth.recover:
+    description: Set a forgotten password by a code mailed to the linked address
+    default: true
+  uxmauth.email:
+    description: Link an address a forgotten password is sent to
+    default: true
+  uxmauth.changepassword:
+    description: Change your own password
+    default: true
+
+  uxmauth.admin.*:
+    description: Everything an operator does with this plugin
+    default: op
+    children:
+      uxmauth.admin.doctor: true
+      uxmauth.admin.version: true
+      uxmauth.admin.reload: true
+      uxmauth.admin.info: true
+      uxmauth.admin.history: true
+      uxmauth.admin.forcelogin: true
+      uxmauth.admin.unban: true
+      uxmauth.admin.unregister: true
+      uxmauth.admin.setpassword: true
+      uxmauth.admin.forceregister: true
+      uxmauth.admin.disable2fa: true
+      uxmauth.admin.markpremium: true
+      uxmauth.admin.markcracked: true
+      uxmauth.admin.resolve: true
+      uxmauth.admin.alerts: true
+      uxmauth.admin.perf: true
+      uxmauth.admin.database: true
+      uxmauth.admin.language: true
+  uxmauth.admin.doctor:
+    description: Ask how this plugin is
+    default: op
+  uxmauth.admin.version:
+    description: Read the version this server runs
+    default: op
+  uxmauth.admin.reload:
+    description: Read the configuration again
+    default: op
+  uxmauth.admin.info:
+    description: Read what is known of an account, and the other accounts on its addresses
+    default: op
+  uxmauth.admin.history:
+    description: Read the latest logins of an account
+    default: op
+  uxmauth.admin.forcelogin:
+    description: Let a waiting player in past the login; from the console only unless staff.in-game opens it
+    default: op
+  uxmauth.admin.unban:
+    description: Lift the ban on an address
+    default: op
+  uxmauth.admin.unregister:
+    description: Remove an account; from the console only unless staff.in-game opens it
+    default: op
+  uxmauth.admin.setpassword:
+    description: Set an account's password; from the console only unless staff.in-game opens it
+    default: op
+  uxmauth.admin.forceregister:
+    description: Make a password account under a name
+    default: op
+  uxmauth.admin.disable2fa:
+    description: Turn off an account's second factor; from the console only unless staff.in-game opens it
+    default: op
+  uxmauth.admin.markpremium:
+    description: Turn a cracked account premium; from the console only unless staff.in-game opens it
+    default: op
+  uxmauth.admin.markcracked:
+    description: Turn a premium account cracked; from the console only unless staff.in-game opens it
+    default: op
+  uxmauth.admin.resolve:
+    description: Settle a name a cracked holder and a paid owner both want; from the console only unless staff.in-game opens it
+    default: op
+  uxmauth.admin.alerts:
+    description: Hear failed logins, bans, addresses many accounts use and what staff did, as they happen
+    default: op
+  uxmauth.admin.perf:
+    description: Read the time spent hashing, querying the database and asking Mojang
+    default: op
+  uxmauth.admin.database:
+    description: Move every account to another database or another UUID scheme; from the console only, whatever a player holds
+    default: op
+  uxmauth.admin.language:
+    description: Set or clear the language another player reads
+    default: op
