@@ -78,7 +78,7 @@ public enum Keys implements MessageKey {
     DOCTOR_CHECK_WINDOWS("admin.doctor.check.windows", "menus"),
     DOCTOR_CHECK_PLACEHOLDERS("admin.doctor.check.placeholders", "placeholders"),
     DOCTOR_CHECK_WEBSITE_HASH("admin.doctor.check.website-hash", "website password"),
-    DOCTOR_WEBSITE_HASH_SET("admin.doctor.website-hash.set", "website-table.hash: <hash>"),
+    DOCTOR_WEBSITE_HASH_SET("admin.doctor.website-hash.set", "<plain>website-table.hash</plain>: <hash>"),
     DOCTOR_WEBSITE_HASH_OFF("admin.doctor.website-hash.off", "off"),
     DOCTOR_LANGUAGES_NONE(
             "admin.doctor.languages.none", "no language file was found, so every line is the built-in English"),
@@ -87,7 +87,8 @@ public enum Keys implements MessageKey {
     DOCTOR_STORAGE_SILENT(
             "admin.doctor.storage.silent", "the database did not answer, so nobody can register or log in"),
     DOCTOR_WINDOWS_NO_INFO(
-            "admin.doctor.windows.no-info", "menus/info.conf was not read, so staff see an account in chat"),
+            "admin.doctor.windows.no-info",
+            "<plain>menus/info.conf</plain> was not read, so staff see an account in chat"),
     DOCTOR_WINDOWS_READ("admin.doctor.windows.read", "<count> read"),
     DOCTOR_PLACEHOLDERS_PUBLISHED("admin.doctor.placeholders.published", "published"),
     DOCTOR_PLACEHOLDERS_ABSENT(
@@ -95,7 +96,7 @@ public enum Keys implements MessageKey {
             "PlaceholderAPI is not on this server, so our placeholders show nothing; the rest works"),
     DOCTOR_WEBSITE_HASH_WEAK(
             "admin.doctor.website-hash.weak",
-            "website-table.hash is sha256, which is weak: every password here is stored as one salted SHA-256"),
+            "<plain>website-table.hash</plain> is sha256, which is weak: every password here is stored as one salted SHA-256"),
 
     JOIN_REGISTER_TITLE("join.register-title", "<value>Welcome"),
     JOIN_REGISTER_SUBTITLE("join.register-subtitle", "<body>Choose a password with <value>/register"),
