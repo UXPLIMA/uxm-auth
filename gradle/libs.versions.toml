@@ -3,6 +3,7 @@
 [versions]
 adventure = "5.2.0"
 velocity = "4.1.1"
+bstats = "3.0.2"
 limboapi = "2.0.0-20251118.093310-4"
 limboapi-one = "1.1.27"
 fastutil = "8.5.18"
@@ -19,6 +20,7 @@ paperweight = "2.0.0-beta.22"
 
 [libraries]
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
+bstats-velocity = { module = "org.bstats:bstats-velocity", version.ref = "bstats" }
 limboapi-api = { module = "net.elytrium.limboapi:api", version.ref = "limboapi" }
 limboapi-one-api = { module = "net.elytrium.limboapi:api", version.ref = "limboapi-one" }
 adventure-api = { module = "net.kyori:adventure-api", version.ref = "adventure" }

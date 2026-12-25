@@ -20,6 +20,7 @@ dependencies {
     implementation(project(":uxmAuth-api"))
     implementation(uxm.uxmlib.common)
     implementation(uxm.configurate.hocon)
+    implementation(libs.bstats.velocity)
 
     testImplementation(libs.velocity.api)
 }
@@ -66,6 +67,7 @@ tasks.shadowJar {
     relocate("com.typesafe.config", "com.uxplima.auth.libs.typesafe")
     relocate("org.spongepowered.configurate", "com.uxplima.auth.libs.configurate")
     relocate("io.leangen.geantyref", "com.uxplima.auth.libs.geantyref")
+    relocate("org.bstats", "com.uxplima.auth.libs.bstats")
     relocate("org.bouncycastle", "com.uxplima.auth.libs.bouncycastle")
     relocate("io.lettuce", "com.uxplima.auth.libs.lettuce")
     relocate("io.netty", "com.uxplima.auth.libs.netty")
@@ -104,6 +106,7 @@ val verifyJar =
                     "org/spongepowered/",
                     "com/typesafe/",
                     "io/leangen/",
+                    "org/bstats/",
                     "org/bouncycastle/",
                     "io/lettuce/",
                     "io/netty/",
@@ -117,6 +120,7 @@ val verifyJar =
                 )
             val required =
                 listOf(
+                    "com/uxplima/auth/libs/bstats/",
                     "com/uxplima/auth/libs/lettuce/",
                     "com/uxplima/auth/libs/maxmind/",
                     "com/uxplima/auth/libs/zxing/",
