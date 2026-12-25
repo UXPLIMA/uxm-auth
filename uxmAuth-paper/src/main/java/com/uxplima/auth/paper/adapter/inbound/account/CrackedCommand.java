@@ -23,7 +23,7 @@ import com.uxplima.uxmlib.text.message.Messages;
 @FromConfig(
         value = CrackedCommand.KEY,
         fallbackName = "cracked",
-        description = "Turn your premium account cracked and log in with a password from now on")
+        description = "Switch your premium account to password login")
 public final class CrackedCommand {
 
     public static final String KEY = "cracked";

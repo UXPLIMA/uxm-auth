@@ -13,10 +13,7 @@ import com.uxplima.uxmlib.command.annotation.annotations.Permission;
 import com.uxplima.uxmlib.command.annotation.annotations.PlayerOnly;
 import com.uxplima.uxmlib.command.annotation.annotations.Subcommand;
 
-@FromConfig(
-        value = RecoverCommand.KEY,
-        fallbackName = "recover",
-        description = "Set a forgotten password by a code to your address")
+@FromConfig(value = RecoverCommand.KEY, fallbackName = "recover", description = "Reset a forgotten password by email")
 public final class RecoverCommand {
 
     public static final String KEY = "recover";

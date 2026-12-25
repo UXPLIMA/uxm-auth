@@ -18,7 +18,7 @@ import com.uxplima.uxmlib.command.annotation.annotations.Subcommand;
 @FromConfig(
         value = TwoFactorCommand.KEY,
         fallbackName = "2fa",
-        description = "Ask a code from an app after your password")
+        description = "Ask for a code from an app after your password")
 public final class TwoFactorCommand {
 
     public static final String KEY = "2fa";
@@ -57,35 +57,38 @@ public final class TwoFactorCommand {
         CompletableFuture<Void> unused = setup.setup((Player) sender.bukkit());
     }
 
-    @FromConfig(value = "confirm", fallbackName = "confirm", description = "Turn it on with the app's first code")
+    @FromConfig(
+            value = "confirm",
+            fallbackName = "confirm",
+            description = "Turn it on with the first code from your app")
     @Permission(PERMISSION)
     @PlayerOnly
     public void confirm(Sender sender, @Arg(value = "code", optional = true) String code) {
         CompletableFuture<Void> unused = setup.confirm((Player) sender.bukkit(), code);
     }
 
-    @FromConfig(value = "off", fallbackName = "off", description = "Turn it off with a code from the app")
+    @FromConfig(value = "off", fallbackName = "off", description = "Turn it off with a code from your app")
     @Permission(PERMISSION)
     @PlayerOnly
     public void off(Sender sender, @Arg(value = "code", optional = true) String code) {
         CompletableFuture<Void> unused = setup.off((Player) sender.bukkit(), code);
     }
 
-    @FromConfig(value = "backup", fallbackName = "backup", description = "Get new backup codes for a code")
+    @FromConfig(value = "backup", fallbackName = "backup", description = "Get new backup codes")
     @Permission(PERMISSION)
     @PlayerOnly
     public void backup(Sender sender, @Arg(value = "code", optional = true) String code) {
         CompletableFuture<Void> unused = setup.backup((Player) sender.bukkit(), code);
     }
 
-    @FromConfig(value = "email-on", fallbackName = "email on", description = "Get the login code by mail")
+    @FromConfig(value = "email-on", fallbackName = "email on", description = "Get your login code by email")
     @Permission(PERMISSION)
     @PlayerOnly
     public void mailOn(Sender sender) {
         CompletableFuture<Void> unused = mail.on((Player) sender.bukkit());
     }
 
-    @FromConfig(value = "email-off", fallbackName = "email off", description = "Stop the login code by mail")
+    @FromConfig(value = "email-off", fallbackName = "email off", description = "Stop getting login codes by email")
     @Permission(PERMISSION)
     @PlayerOnly
     public void mailOff(Sender sender, @Arg(value = "code", optional = true) String code) {

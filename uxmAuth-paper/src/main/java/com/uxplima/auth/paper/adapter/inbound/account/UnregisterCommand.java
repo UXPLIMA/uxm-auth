@@ -22,10 +22,7 @@ import com.uxplima.uxmlib.command.annotation.annotations.Subcommand;
 import com.uxplima.uxmlib.text.Text;
 import com.uxplima.uxmlib.text.message.Messages;
 
-@FromConfig(
-        value = UnregisterCommand.KEY,
-        fallbackName = "unregister",
-        description = "Delete your own account, confirmed by your password or 2FA code")
+@FromConfig(value = UnregisterCommand.KEY, fallbackName = "unregister", description = "Delete your account")
 public final class UnregisterCommand {
 
     public static final String KEY = "unregister";

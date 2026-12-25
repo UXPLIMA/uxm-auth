@@ -16,7 +16,7 @@ import com.uxplima.uxmlib.command.annotation.annotations.PlayerOnly;
 import com.uxplima.uxmlib.command.annotation.annotations.Subcommand;
 import com.uxplima.uxmlib.text.message.Messages;
 
-@FromConfig(value = LogoutCommand.KEY, fallbackName = "logout", description = "Log out and wait at the door again")
+@FromConfig(value = LogoutCommand.KEY, fallbackName = "logout", description = "Log out")
 public final class LogoutCommand {
 
     public static final String KEY = "logout";

@@ -22,7 +22,7 @@ import com.uxplima.uxmlib.text.message.Messages;
 @FromConfig(
         value = SessionCommand.KEY,
         fallbackName = "session",
-        description = "Choose whether this address skips the password next time")
+        description = "Choose if this address can skip the password")
 public final class SessionCommand {
 
     public static final String KEY = "session";
@@ -63,7 +63,7 @@ public final class SessionCommand {
         attempt((Player) sender.bukkit(), true);
     }
 
-    @FromConfig(value = "off", fallbackName = "off", description = "Ask the password at every join")
+    @FromConfig(value = "off", fallbackName = "off", description = "Ask for the password on every join")
     @Permission("uxmauth.session")
     @PlayerOnly
     public void off(Sender sender) {
