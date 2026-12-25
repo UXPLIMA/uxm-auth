@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 
 public class AuthPlugin extends JavaPlugin {
 
-    private static final int METRICS_ID = 0;
+    private static final int METRICS_ID = 36270;
 
     private @Nullable PluginModule module;
 
