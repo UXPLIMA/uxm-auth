@@ -15,10 +15,7 @@ import com.uxplima.uxmlib.command.annotation.annotations.PlayerOnly;
 import com.uxplima.uxmlib.command.annotation.annotations.Subcommand;
 import com.uxplima.uxmlib.text.message.Messages;
 
-@FromConfig(
-        value = ClaimCommand.KEY,
-        fallbackName = "claim",
-        description = "Say this name is yours, and prove it on your next connection")
+@FromConfig(value = ClaimCommand.KEY, fallbackName = "claim", description = "Prove that this name is yours")
 public final class ClaimCommand {
 
     public static final String KEY = "claim";

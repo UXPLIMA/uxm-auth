@@ -19,7 +19,7 @@ import com.uxplima.uxmlib.text.message.Messages;
 @FromConfig(
         value = PremiumCommand.KEY,
         fallbackName = "premium",
-        description = "Prove your name on your next connection and log in without a password from then on")
+        description = "Switch your account to login without a password")
 public final class PremiumCommand {
 
     public static final String KEY = "premium";

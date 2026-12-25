@@ -57,11 +57,11 @@ public enum Keys implements MessageKey {
             "<etag:'ERROR'> <body>Something went wrong while running this command. The console holds the reason."),
     COMMAND_ON_COOLDOWN(
             "command.on-cooldown", "<etag:'ERROR'> <body>Wait <value><time><body> before you use this again."),
+    COMMAND_USAGE_HEADER("command.usage-header", "<h:'Usage'>"),
     COMMAND_HELP_HEADER(
             "command.help-header", "<h:'Help'> <dim>/<value><command> <dim>(<value><page><dim>/<value><pages><dim>)"),
-    COMMAND_HELP_COMMAND("command.help-command", "<value><command>"),
-    COMMAND_HELP_SEPARATOR("command.help-separator", "<dim> : "),
-    COMMAND_HELP_DESCRIPTION("command.help-description", "<subtext><description>"),
+    COMMAND_HELP_ENTRY("command.help-entry", "<value>/<command><dim><arguments> • <subtext><description>"),
+    COMMAND_HELP_ENTRY_BARE("command.help-entry-bare", "<value>/<command><dim><arguments>"),
     COMMAND_HELP_FILL_HINT("command.help-fill-hint", "<subtext>Click to write this command."),
     COMMAND_HELP_PAGE_HINT("command.help-page-hint", "<subtext>Page <value><page>"),
 
@@ -73,6 +73,30 @@ public enum Keys implements MessageKey {
     DOCTOR_UNWELL(
             "admin.doctor.unwell",
             "<etag:'ERROR'> <body>Something is wrong above. The console carries the whole of it."),
+    DOCTOR_CHECK_LANGUAGES("admin.doctor.check.languages", "languages"),
+    DOCTOR_CHECK_STORAGE("admin.doctor.check.storage", "storage"),
+    DOCTOR_CHECK_WINDOWS("admin.doctor.check.windows", "menus"),
+    DOCTOR_CHECK_PLACEHOLDERS("admin.doctor.check.placeholders", "placeholders"),
+    DOCTOR_CHECK_WEBSITE_HASH("admin.doctor.check.website-hash", "website password"),
+    DOCTOR_WEBSITE_HASH_SET("admin.doctor.website-hash.set", "<plain>website-table.hash</plain>: <hash>"),
+    DOCTOR_WEBSITE_HASH_OFF("admin.doctor.website-hash.off", "off"),
+    DOCTOR_LANGUAGES_NONE(
+            "admin.doctor.languages.none", "no language file was found, so every line is the built-in English"),
+    DOCTOR_LANGUAGES_FOUND("admin.doctor.languages.found", "<count> found"),
+    DOCTOR_STORAGE_ANSWERED("admin.doctor.storage.answered", "the database answered"),
+    DOCTOR_STORAGE_SILENT(
+            "admin.doctor.storage.silent", "the database did not answer, so nobody can register or log in"),
+    DOCTOR_WINDOWS_NO_INFO(
+            "admin.doctor.windows.no-info",
+            "<plain>menus/info.conf</plain> was not read, so staff see an account in chat"),
+    DOCTOR_WINDOWS_READ("admin.doctor.windows.read", "<count> read"),
+    DOCTOR_PLACEHOLDERS_PUBLISHED("admin.doctor.placeholders.published", "published"),
+    DOCTOR_PLACEHOLDERS_ABSENT(
+            "admin.doctor.placeholders.absent",
+            "PlaceholderAPI is not on this server, so our placeholders show nothing; the rest works"),
+    DOCTOR_WEBSITE_HASH_WEAK(
+            "admin.doctor.website-hash.weak",
+            "<plain>website-table.hash</plain> is sha256, which is weak: every password here is stored as one salted SHA-256"),
 
     JOIN_REGISTER_TITLE("join.register-title", "<value>Welcome"),
     JOIN_REGISTER_SUBTITLE("join.register-subtitle", "<body>Choose a password with <value>/register"),
@@ -751,6 +775,8 @@ public enum Keys implements MessageKey {
             "rules.accepted-by-registering",
             "<body>Registering with <value>/register<body> means you accept these rules."),
     RULES_ACCEPTED_BY_CHAT("rules.accepted-by-chat", "<body>Choosing a password in chat means you accept these rules.");
+    public static final String DOCTOR_CHECKS = "admin.doctor.check";
+
     private final String path;
     private final String defaultTemplate;
 

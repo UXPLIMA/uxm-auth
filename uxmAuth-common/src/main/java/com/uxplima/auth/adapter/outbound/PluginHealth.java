@@ -5,6 +5,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
+import com.uxplima.auth.application.message.Keys;
 import com.uxplima.uxmlib.health.HealthCheck;
 import com.uxplima.uxmlib.health.HealthResult;
 
@@ -17,8 +18,8 @@ public final class PluginHealth {
         return check("languages", () -> {
             int count = found.getAsInt();
             return count == 0
-                    ? HealthResult.fail("no language file was found: every line is the default the code carries")
-                    : HealthResult.ok(count + " found");
+                    ? HealthResult.fail(Keys.DOCTOR_LANGUAGES_NONE)
+                    : HealthResult.ok(Keys.DOCTOR_LANGUAGES_FOUND, "count", count);
         });
     }
 
@@ -27,8 +28,8 @@ public final class PluginHealth {
         return check(
                 "storage",
                 () -> answers.getAsBoolean()
-                        ? HealthResult.ok("the database answered")
-                        : HealthResult.fail("the database did not answer: nobody can register or log in"));
+                        ? HealthResult.ok(Keys.DOCTOR_STORAGE_ANSWERED)
+                        : HealthResult.fail(Keys.DOCTOR_STORAGE_SILENT));
     }
 
     public static HealthCheck windows(IntSupplier read) {
@@ -36,8 +37,8 @@ public final class PluginHealth {
         return check("windows", () -> {
             int count = read.getAsInt();
             return count == 0
-                    ? HealthResult.warn("menus/info.conf was not read: staff read an account in lines")
-                    : HealthResult.ok(count + " read");
+                    ? HealthResult.warn(Keys.DOCTOR_WINDOWS_NO_INFO)
+                    : HealthResult.ok(Keys.DOCTOR_WINDOWS_READ, "count", count);
         });
     }
 
@@ -46,9 +47,8 @@ public final class PluginHealth {
         return check(
                 "placeholders",
                 () -> published.getAsBoolean()
-                        ? HealthResult.ok("published")
-                        : HealthResult.warn("PlaceholderAPI is not on this server, so the placeholders publish"
-                                + " nothing: every other part of the plugin works"));
+                        ? HealthResult.ok(Keys.DOCTOR_PLACEHOLDERS_PUBLISHED)
+                        : HealthResult.warn(Keys.DOCTOR_PLACEHOLDERS_ABSENT));
     }
 
     public static HealthCheck websiteHash(Supplier<WebsiteTable> website) {
@@ -56,11 +56,12 @@ public final class PluginHealth {
         return check("website-hash", () -> {
             WebsiteTable table = website.get();
             if (table.weakHashWarning().isPresent()) {
-                return HealthResult.warn("website-table.hash is sha256: every password here is one salted SHA-256,"
-                        + " this plugin's own row too");
+                return HealthResult.warn(Keys.DOCTOR_WEBSITE_HASH_WEAK);
             }
-            return HealthResult.ok(
-                    table.enabled() ? "website-table.hash is " + table.hash().name() : "off");
+            return table.enabled()
+                    ? HealthResult.ok(
+                            Keys.DOCTOR_WEBSITE_HASH_SET, "hash", table.hash().name())
+                    : HealthResult.ok(Keys.DOCTOR_WEBSITE_HASH_OFF);
         });
     }
 

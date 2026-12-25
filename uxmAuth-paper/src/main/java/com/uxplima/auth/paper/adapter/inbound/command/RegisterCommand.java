@@ -27,7 +27,7 @@ import com.uxplima.uxmlib.command.annotation.annotations.Subcommand;
 import com.uxplima.uxmlib.text.Text;
 import com.uxplima.uxmlib.text.message.Messages;
 
-@FromConfig(value = RegisterCommand.KEY, fallbackName = "register", description = "Make an account with a password")
+@FromConfig(value = RegisterCommand.KEY, fallbackName = "register", description = "Create an account with a password")
 public final class RegisterCommand {
 
     public static final String KEY = "register";

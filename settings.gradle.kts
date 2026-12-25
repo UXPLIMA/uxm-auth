@@ -5,8 +5,8 @@ pluginManagement {
         maven("https://repo.uxplima.com/repository/maven-public/")
     }
     plugins {
-        id("uxm.paper-plugin") version "0.13.7"
-        id("uxm.java") version "0.13.7"
+        id("uxm.paper-plugin") version "0.13.8"
+        id("uxm.java") version "0.13.8"
     }
 }
 
@@ -19,7 +19,7 @@ dependencyResolutionManagement {
         maven("https://repo.uxplima.com/repository/maven-public/")
     }
     versionCatalogs {
-        create("uxm") { from("com.uxplima.gradle:uxm-catalog:0.13.7") }
+        create("uxm") { from("com.uxplima.gradle:uxm-catalog:0.13.8") }
     }
 }
 
