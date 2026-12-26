@@ -68,18 +68,22 @@ tasks.shadowJar {
     relocate("org.spongepowered.configurate", "com.uxplima.auth.libs.configurate")
     relocate("io.leangen.geantyref", "com.uxplima.auth.libs.geantyref")
     relocate("org.bstats", "com.uxplima.auth.libs.bstats")
-    relocate("org.bouncycastle", "com.uxplima.auth.libs.bouncycastle")
-    relocate("io.lettuce", "com.uxplima.auth.libs.lettuce")
-    relocate("io.netty", "com.uxplima.auth.libs.netty")
-    relocate("reactor", "com.uxplima.auth.libs.reactor")
-    relocate("org.reactivestreams", "com.uxplima.auth.libs.reactivestreams")
-    relocate("redis.clients.authentication", "com.uxplima.auth.libs.redisauth")
     relocate("com.zaxxer.hikari", "com.uxplima.auth.libs.hikari")
     relocate("com.github.benmanes.caffeine", "com.uxplima.auth.libs.caffeine")
     relocate("com.maxmind.db", "com.uxplima.auth.libs.maxmind")
     relocate("com.google.zxing", "com.uxplima.auth.libs.zxing")
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/*.EC")
     dependencies {
+        exclude(dependency("org.xerial:sqlite-jdbc:.*"))
+        exclude(dependency("org.mariadb.jdbc:.*:.*"))
+        exclude(dependency("org.postgresql:.*:.*"))
+        exclude(dependency("com.h2database:.*:.*"))
+        exclude(dependency("org.bouncycastle:.*:.*"))
+        exclude(dependency("io.lettuce:.*:.*"))
+        exclude(dependency("io.netty:.*:.*"))
+        exclude(dependency("io.projectreactor:.*:.*"))
+        exclude(dependency("org.reactivestreams:.*:.*"))
+        exclude(dependency("redis.clients.authentication:.*:.*"))
         exclude(dependency("org.slf4j:.*:.*"))
         exclude(dependency("net.kyori:.*:.*"))
         exclude(dependency("com.google.errorprone:.*:.*"))
@@ -107,6 +111,10 @@ val verifyJar =
                     "com/typesafe/",
                     "io/leangen/",
                     "org/bstats/",
+                    "org/sqlite/",
+                    "org/mariadb/",
+                    "org/postgresql/",
+                    "org/h2/",
                     "org/bouncycastle/",
                     "io/lettuce/",
                     "io/netty/",
@@ -121,7 +129,6 @@ val verifyJar =
             val required =
                 listOf(
                     "com/uxplima/auth/libs/bstats/",
-                    "com/uxplima/auth/libs/lettuce/",
                     "com/uxplima/auth/libs/maxmind/",
                     "com/uxplima/auth/libs/zxing/",
                     "com/uxplima/auth/libs/uxmlib/",
@@ -129,10 +136,7 @@ val verifyJar =
                     "com/uxplima/auth/velocity/adapter/outbound/limbo/one/LimboOne.class",
                     "com/uxplima/auth/velocity/adapter/outbound/limbo/two/LimboTwo.class",
                     "com/uxplima/auth/api/AuthApi.class",
-                    "org/sqlite/JDBC.class",
-                    "org/mariadb/jdbc/Driver.class",
-                    "org/postgresql/Driver.class",
-                    "org/h2/Driver.class",
+                    "uxmauth-libraries.txt",
                 )
             val names = ZipFile(jar.get().asFile).use { archive -> archive.entries().toList().map { entry -> entry.name } }
             val problems = mutableListOf<String>()

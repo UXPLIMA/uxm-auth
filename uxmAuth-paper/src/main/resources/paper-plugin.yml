@@ -1,6 +1,7 @@
 name: uxmAuth
 version: '${version}'
 main: com.uxplima.auth.paper.bootstrap.AuthPlugin
+loader: com.uxplima.auth.paper.bootstrap.AuthLoader
 api-version: '26.3'
 authors: ['UXPLIMA']
 description: 'Registration, login and premium identity, on one server or a whole network.'
