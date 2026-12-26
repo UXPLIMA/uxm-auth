@@ -12,11 +12,11 @@ import java.util.logging.Logger;
 import org.bukkit.Server;
 import org.bukkit.plugin.Plugin;
 
+import com.uxplima.auth.domain.network.DialogVersions;
+
 public final class DialogClients implements Predicate<UUID> {
 
     public static final int UNKNOWN = -1;
-
-    static final int FIRST_WITH_DIALOGS = 771;
 
     private static final String VIA_PLUGIN = "ViaVersion";
     private static final String VIA_API = "com.viaversion.viaversion.api.Via";
@@ -39,8 +39,7 @@ public final class DialogClients implements Predicate<UUID> {
 
     @Override
     public boolean test(UUID connection) {
-        int version = versions.applyAsInt(Objects.requireNonNull(connection, "connection"));
-        return version == UNKNOWN || version >= FIRST_WITH_DIALOGS;
+        return DialogVersions.read(versions.applyAsInt(Objects.requireNonNull(connection, "connection")));
     }
 
     private static final class ViaVersions implements ToIntFunction<UUID> {

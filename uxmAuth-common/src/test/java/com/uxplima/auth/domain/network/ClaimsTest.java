@@ -44,6 +44,25 @@ class ClaimsTest {
     }
 
     @Test
+    void aClaimSaysWhetherTheClientReadsDialogs() {
+        Claim.Waiting waiting = new Claim.Waiting(true, false, true);
+        Claim old = new Claim(ID, NAME, "lobby", waiting, NOW, "one", false);
+        Claim recent = new Claim(ID, NAME, "lobby", waiting, NOW, "two", true);
+
+        assertThat(readAtLobby(proxy.sign(old, Claim.Direction.TO_SERVER))).isEqualTo(new Claims.Reading.Valid(old));
+        assertThat(readAtLobby(proxy.sign(recent, Claim.Direction.TO_SERVER)))
+                .isEqualTo(new Claims.Reading.Valid(recent));
+    }
+
+    @Test
+    void clientsBefore1216ReadNoDialogsAndAnUnknownOneIsTakenAsRecent() {
+        assertThat(DialogVersions.read(767)).isFalse();
+        assertThat(DialogVersions.read(770)).isFalse();
+        assertThat(DialogVersions.read(771)).isTrue();
+        assertThat(DialogVersions.read(-1)).isTrue();
+    }
+
+    @Test
     void theServerNameIsReadWithoutItsCase() {
         String sealed = proxy.sign(claim("Lobby", "one"), Claim.Direction.TO_SERVER);
 
