@@ -70,7 +70,20 @@ public final class ProxyDoor {
         }
     }
 
-    private record Kept(Arrival arrival, @Nullable AuthState state, Instant at) {}
+    private record Kept(
+            Arrival arrival,
+            @Nullable AuthState state,
+            Instant at,
+            @Nullable UUID id) {
+
+        Kept(Arrival arrival, @Nullable AuthState state, Instant at) {
+            this(arrival, state, at, null);
+        }
+
+        Kept under(UUID decided) {
+            return new Kept(arrival, state, at, decided);
+        }
+    }
 
     private static final Duration KEEP = Duration.ofMinutes(1);
 
@@ -146,11 +159,15 @@ public final class ProxyDoor {
         }
         Kept mine = kept.get(remote);
         AuthState state = mine == null ? null : mine.state();
-        if (state == null) {
+        if (mine == null || state == null) {
             return original;
         }
         PlayerName name = nameOf(state);
-        UUID id = idOf(state, original.getId(), original.getName());
+        UUID id = mine.id();
+        if (id == null) {
+            id = idOf(state, original.getId(), original.getName());
+            kept.replace(remote, mine, mine.under(id));
+        }
         if (id.equals(original.getId()) && name.value().equals(original.getName())) {
             return original;
         }
