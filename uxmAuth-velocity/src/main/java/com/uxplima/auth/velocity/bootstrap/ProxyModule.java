@@ -4,17 +4,21 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 import com.uxplima.auth.adapter.outbound.AuthDatabase;
 import com.uxplima.auth.adapter.outbound.CommandFile;
+import com.uxplima.auth.adapter.outbound.Library;
 import com.uxplima.auth.adapter.outbound.PluginSettings;
 import com.uxplima.auth.adapter.outbound.RecordedScheme;
 import com.uxplima.auth.adapter.outbound.SchemeChanged;
 import com.uxplima.auth.adapter.outbound.mail.MailFiles;
 import com.uxplima.auth.application.message.Keys;
+import com.uxplima.auth.velocity.adapter.outbound.LibraryFolder;
 import com.uxplima.auth.velocity.adapter.outbound.ProxyLocales;
 import com.uxplima.uxmlib.config.FeatureFiles;
 import com.uxplima.uxmlib.storage.sql.Database;
@@ -39,6 +43,7 @@ final class ProxyModule {
     private static final String MESSAGES = "messages";
     private static final String THEME_FOLDER = "uxmTheme";
     private static final String POOL = "uxmAuth";
+    private static final String LIBRARIES = "libraries";
 
     private final Object plugin;
     private final ProxyServer proxy;
@@ -57,10 +62,13 @@ final class ProxyModule {
 
     boolean wire() {
         extractDefaults();
+        LibraryFolder libraries = new LibraryFolder(folder.resolve(LIBRARIES), LibraryFolder.web(), logger);
+        load(libraries, Set.of(Library.BOUNCY_CASTLE));
         PluginSettings settings = new PluginSettings(folder.resolve(CONFIG));
         Messages words = new Messages(
                 catalog(settings), new ProxyLocales(() -> settings.current().language()));
         this.messages = words;
+        load(libraries, wanted(settings.current()));
         Database opened = AuthDatabase.open(settings.current().storage(), POOL);
         try {
             new RecordedScheme(opened).check(settings.current().ownership().uuidScheme());
@@ -85,6 +93,26 @@ final class ProxyModule {
         }
         proxy.getEventManager().register(plugin, ProxyShutdownEvent.class, this::onShutdown);
         return true;
+    }
+
+    private void load(LibraryFolder libraries, Set<String> names) {
+        for (Library library : Library.all()) {
+            if (names.contains(library.name())) {
+                proxy.getPluginManager().addToClasspath(plugin, libraries.fetch(library));
+            }
+        }
+    }
+
+    static Set<String> wanted(PluginSettings.Snapshot settings) {
+        Set<String> wanted = new HashSet<>();
+        wanted.add(AuthDatabase.libraryOf(settings.storage().jdbcUrl(), "storage.jdbc-url"));
+        if (settings.blysis().enabled()) {
+            wanted.add(AuthDatabase.libraryOf(settings.blysis().jdbcUrl(), "blysis.jdbc-url"));
+        }
+        if (settings.network().redis().on()) {
+            wanted.addAll(Library.REDIS);
+        }
+        return wanted;
     }
 
     private boolean opened(ProxyGraph network, PluginSettings settings, Database database, Messages words) {

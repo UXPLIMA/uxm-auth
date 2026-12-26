@@ -1,4 +1,3 @@
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import java.util.zip.ZipFile
 
 plugins {
@@ -32,44 +31,19 @@ dependencies {
     compileOnly(libs.log4j.core)
 }
 
-val redisRuntime: Configuration by configurations.creating {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
-
-dependencies {
-    redisRuntime(libs.lettuce.core)
-}
-
-val redisLibraries =
-    tasks.register<ShadowJar>("redisLibraries") {
-        description = "Lettuce, Netty and Reactor, relocated into the plugin's namespace."
-        archiveClassifier = "redis"
-        configurations = listOf(redisRuntime)
-        mergeServiceFiles()
-        relocate("io.lettuce", "com.uxplima.auth.libs.lettuce")
-        relocate("io.netty", "com.uxplima.auth.libs.netty")
-        relocate("reactor", "com.uxplima.auth.libs.reactor")
-        relocate("org.reactivestreams", "com.uxplima.auth.libs.reactivestreams")
-        relocate("redis.clients.authentication", "com.uxplima.auth.libs.redisauth")
-        exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/*.EC")
-        dependencies {
-            exclude(dependency("org.slf4j:.*:.*"))
-        }
-    }
-
 tasks.shadowJar {
-    dependsOn(redisLibraries)
-    from(redisLibraries.flatMap { libraries -> libraries.archiveFile }.map { file -> zipTree(file) })
     manifest {
         attributes("paperweight-mappings-namespace" to "mojang")
     }
-    relocate("org.bouncycastle", "com.uxplima.auth.libs.bouncycastle")
-    relocate("io.lettuce", "com.uxplima.auth.libs.lettuce")
     relocate("com.maxmind.db", "com.uxplima.auth.libs.maxmind")
     relocate("com.google.zxing", "com.uxplima.auth.libs.zxing")
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/*.EC")
     dependencies {
+        exclude(dependency("org.xerial:sqlite-jdbc:.*"))
+        exclude(dependency("org.mariadb.jdbc:.*:.*"))
+        exclude(dependency("org.postgresql:.*:.*"))
+        exclude(dependency("com.h2database:.*:.*"))
+        exclude(dependency("org.bouncycastle:.*:.*"))
         exclude(dependency("io.lettuce:.*:.*"))
         exclude(dependency("io.netty:.*:.*"))
         exclude(dependency("io.projectreactor:.*:.*"))
@@ -80,7 +54,7 @@ tasks.shadowJar {
 
 val verifyAuthJar =
     tasks.register("verifyAuthJar") {
-        description = "Fails when the plugin jar carries an unrelocated library or lacks a driver."
+        description = "Fails when the plugin jar carries an unrelocated library or lacks a part."
         group = "verification"
         val jar = tasks.shadowJar.flatMap { shadow -> shadow.archiveFile }
         dependsOn(tasks.shadowJar)
@@ -88,6 +62,10 @@ val verifyAuthJar =
         doLast {
             val forbidden =
                 listOf(
+                    "org/sqlite/",
+                    "org/mariadb/",
+                    "org/postgresql/",
+                    "org/h2/",
                     "org/bouncycastle/",
                     "io/lettuce/",
                     "io/netty/",
@@ -98,14 +76,10 @@ val verifyAuthJar =
                 )
             val required =
                 listOf(
-                    "com/uxplima/auth/libs/lettuce/",
                     "com/uxplima/auth/libs/maxmind/",
                     "com/uxplima/auth/libs/zxing/",
                     "com/uxplima/auth/api/AuthApi.class",
-                    "org/sqlite/JDBC.class",
-                    "org/mariadb/jdbc/Driver.class",
-                    "org/postgresql/Driver.class",
-                    "org/h2/Driver.class",
+                    "uxmauth-libraries.txt",
                 )
             val problems = mutableListOf<String>()
             var serverNetty = 0
@@ -113,7 +87,7 @@ val verifyAuthJar =
                 val names = archive.entries().toList().map { entry -> entry.name }
                 forbidden
                     .filter { prefix -> names.any { name -> name.startsWith(prefix) } }
-                    .forEach { prefix -> problems.add("$prefix must be relocated") }
+                    .forEach { prefix -> problems.add("$prefix must not be in the jar, or must be relocated") }
                 required
                     .filter { prefix -> names.none { name -> name.startsWith(prefix) } }
                     .forEach { prefix -> problems.add("$prefix is missing") }
@@ -122,9 +96,6 @@ val verifyAuthJar =
                         continue
                     }
                     val text = archive.getInputStream(entry).use { it.readBytes() }.toString(Charsets.ISO_8859_1)
-                    if (text.contains("com/uxplima/auth/libs/netty/")) {
-                        problems.add("${entry.name} names the relocated Netty")
-                    }
                     if (text.contains("io/netty/channel/")) {
                         serverNetty++
                     }

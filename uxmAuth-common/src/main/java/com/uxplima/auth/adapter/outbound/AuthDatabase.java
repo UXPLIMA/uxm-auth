@@ -16,6 +16,13 @@ public final class AuthDatabase {
             "postgresql", "org.postgresql.Driver",
             "h2", "org.h2.Driver");
 
+    private static final Map<String, String> LIBRARIES = Map.of(
+            "sqlite", Library.SQLITE,
+            "mariadb", Library.MARIADB,
+            "mysql", Library.MARIADB,
+            "postgresql", Library.POSTGRESQL,
+            "h2", Library.H2);
+
     private static final Pattern SCHEME = Pattern.compile("[a-z0-9]+");
 
     private AuthDatabase() {}
@@ -45,6 +52,11 @@ public final class AuthDatabase {
         try (Database lock = pool(storage, Objects.requireNonNull(poolName, "poolName") + "-import", 1)) {
             SchemaLock.holding(lock, SchemaLock.IMPORT, work);
         }
+    }
+
+    public static String libraryOf(String jdbcUrl, String key) {
+        driverOf(jdbcUrl, key);
+        return Objects.requireNonNull(LIBRARIES.get(schemeOf(jdbcUrl, key)));
     }
 
     private static Database pool(PluginSettings.Storage storage, String poolName, int size) {
@@ -114,7 +126,8 @@ public final class AuthDatabase {
             Class.forName(driver, true, AuthDatabase.class.getClassLoader());
         } catch (ClassNotFoundException missing) {
             throw new IllegalStateException(
-                    "The " + driver + " driver is not in this jar. The jar is not the shaded one.", missing);
+                    "The " + driver + " driver was not loaded. It is fetched at the start, from Maven Central.",
+                    missing);
         }
     }
 }
