@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
@@ -56,12 +57,14 @@ public final class NetworkDoor {
             Optional::empty,
             () -> "",
             id -> Optional.empty(),
+            (id, dialogs) -> {},
             Clock.systemUTC(),
             Logger.getLogger(NetworkDoor.class.getName()));
 
     private final Supplier<Optional<Claims>> claims;
     private final Supplier<String> here;
     private final Function<UUID, Optional<Account>> accounts;
+    private final BiConsumer<UUID, Boolean> clients;
     private final Clock clock;
     private final Logger logger;
 
@@ -69,11 +72,13 @@ public final class NetworkDoor {
             Supplier<Optional<Claims>> claims,
             Supplier<String> here,
             Function<UUID, Optional<Account>> accounts,
+            BiConsumer<UUID, Boolean> clients,
             Clock clock,
             Logger logger) {
         this.claims = Objects.requireNonNull(claims, "claims");
         this.here = Objects.requireNonNull(here, "here");
         this.accounts = Objects.requireNonNull(accounts, "accounts");
+        this.clients = Objects.requireNonNull(clients, "clients");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.logger = Objects.requireNonNull(logger, "logger");
     }
@@ -112,6 +117,7 @@ public final class NetworkDoor {
     }
 
     private Reading standing(String name, Claim claim) {
+        clients.accept(claim.id(), claim.dialogs());
         return switch (claim.standing()) {
             case Claim.Waiting waiting -> new Reading.Waiting(waiting, claim.nonce());
             case Claim.LoggedIn in ->

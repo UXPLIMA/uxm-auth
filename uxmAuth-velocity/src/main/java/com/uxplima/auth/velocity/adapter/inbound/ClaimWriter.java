@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 
 import com.uxplima.auth.domain.network.Claim;
 import com.uxplima.auth.domain.network.Claims;
+import com.uxplima.auth.domain.network.DialogVersions;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.KickedFromServerEvent;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
@@ -75,7 +76,8 @@ public final class ClaimWriter {
                     server,
                     standing.get(),
                     clock.instant(),
-                    UUID.randomUUID().toString());
+                    UUID.randomUUID().toString(),
+                    DialogVersions.read(player.getProtocolVersion().getProtocol()));
             properties.add(new GameProfile.Property(PROPERTY, signer.get().sign(claim, Claim.Direction.TO_SERVER), ""));
             sessions.wrote(player.getUniqueId(), claim.nonce());
         }

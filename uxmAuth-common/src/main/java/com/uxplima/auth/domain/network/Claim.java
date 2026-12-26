@@ -9,7 +9,8 @@ import java.util.UUID;
 
 import com.uxplima.auth.domain.state.AuthMethod;
 
-public record Claim(UUID id, String name, String server, Standing standing, Instant issued, String nonce) {
+public record Claim(
+        UUID id, String name, String server, Standing standing, Instant issued, String nonce, boolean dialogs) {
 
     public enum Direction {
         TO_SERVER("claim"),
@@ -48,6 +49,7 @@ public record Claim(UUID id, String name, String server, Standing standing, Inst
 
     private static final String SEPARATOR = "|";
     private static final int PARTS = 8;
+    private static final String NO_DIALOGS = "no-dialogs";
     private static final String LOGGED_IN = "L:";
     private static final String WAITING = "W:";
     private static final String CODE = "C:";
@@ -71,12 +73,16 @@ public record Claim(UUID id, String name, String server, Standing standing, Inst
         this(id, name, server, new LoggedIn(method), issued, nonce);
     }
 
+    public Claim(UUID id, String name, String server, Standing standing, Instant issued, String nonce) {
+        this(id, name, server, standing, issued, nonce, true);
+    }
+
     public boolean names(String other) {
         return server.equals(Objects.requireNonNull(other, "other").strip().toLowerCase(Locale.ROOT));
     }
 
     String text(Direction direction) {
-        return String.join(
+        String text = String.join(
                 SEPARATOR,
                 VERSION,
                 Objects.requireNonNull(direction, "direction").tag(),
@@ -86,6 +92,7 @@ public record Claim(UUID id, String name, String server, Standing standing, Inst
                 standingText(),
                 Long.toString(issued.toEpochMilli()),
                 nonce);
+        return dialogs ? text : text + SEPARATOR + NO_DIALOGS;
     }
 
     private String standingText() {
@@ -103,7 +110,8 @@ public record Claim(UUID id, String name, String server, Standing standing, Inst
 
     static Optional<Claim> parse(String text, Direction direction) {
         List<String> parts = List.of(text.split("\\|", -1));
-        if (parts.size() != PARTS
+        boolean dialogs = parts.size() == PARTS;
+        if (!(dialogs || (parts.size() == PARTS + 1 && parts.get(PARTS).equals(NO_DIALOGS)))
                 || !parts.get(0).equals(VERSION)
                 || !parts.get(1).equals(direction.tag())) {
             return Optional.empty();
@@ -116,7 +124,8 @@ public record Claim(UUID id, String name, String server, Standing standing, Inst
                             parts.get(2),
                             standing,
                             Instant.ofEpochMilli(Long.parseLong(parts.get(6))),
-                            parts.get(7)));
+                            parts.get(7),
+                            dialogs));
         } catch (IllegalArgumentException broken) {
             return Optional.empty();
         }

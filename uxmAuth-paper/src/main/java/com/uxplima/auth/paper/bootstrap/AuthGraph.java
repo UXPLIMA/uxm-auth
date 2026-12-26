@@ -174,6 +174,7 @@ import com.uxplima.auth.paper.adapter.inbound.staff.WaitingAccounts;
 import com.uxplima.auth.paper.adapter.outbound.bedrock.BedrockLink;
 import com.uxplima.auth.paper.adapter.outbound.captcha.CaptchaMap;
 import com.uxplima.auth.paper.adapter.outbound.client.DialogClients;
+import com.uxplima.auth.paper.adapter.outbound.client.ProxyClients;
 import com.uxplima.auth.paper.adapter.outbound.discord.DiscordNotices;
 import com.uxplima.auth.paper.adapter.outbound.effect.AuthMoments;
 import com.uxplima.auth.paper.adapter.outbound.event.PaperEvents;
@@ -428,7 +429,9 @@ final class AuthGraph implements AutoCloseable {
                 () -> settings.current().mail().enabled());
         this.bedrock = BedrockLink.on(plugin.getServer(), plugin.getLogger());
         AtomicReference<FormAnswers> formAnswers = new AtomicReference<>((player, action, answer) -> {});
-        Predicate<UUID> drawsDialogs = DialogClients.on(plugin.getServer(), plugin.getLogger());
+        ProxyClients proxyClients = new ProxyClients();
+        Predicate<UUID> drawsDialogs =
+                DialogClients.on(plugin.getServer(), plugin.getLogger()).and(proxyClients);
         ScreenShower shower = new ScreenRouter(
                 new PaperScreens(),
                 new BedrockForms(
@@ -645,6 +648,7 @@ final class AuthGraph implements AutoCloseable {
                                 () -> claims(settings),
                                 () -> settings.current().network().serverName(),
                                 accounts::findById,
+                                proxyClients::told,
                                 clock,
                                 plugin.getLogger()),
                         addressRules,
