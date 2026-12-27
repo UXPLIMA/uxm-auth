@@ -98,6 +98,16 @@ public final class LimboTwo implements LimboKit {
         }
 
         @Override
+        public void onMove(double x, double y, double z) {
+            guest.moved(x, y, z);
+        }
+
+        @Override
+        public void onRotate(float yaw, float pitch) {
+            guest.looked(yaw, pitch);
+        }
+
+        @Override
         public void onDisconnect() {
             guest.left();
         }
@@ -108,6 +118,11 @@ public final class LimboTwo implements LimboKit {
         @Override
         public void stopFalling() {
             player.disableFalling();
+        }
+
+        @Override
+        public void stand(AuthSettings.Spot spot) {
+            player.teleport(spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
         }
 
         @Override

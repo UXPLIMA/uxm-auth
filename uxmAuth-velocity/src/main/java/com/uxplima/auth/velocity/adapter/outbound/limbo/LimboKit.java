@@ -30,12 +30,18 @@ public interface LimboKit {
 
         void said(String line);
 
+        void moved(double x, double y, double z);
+
+        void looked(float yaw, float pitch);
+
         void left();
     }
 
     interface Inside {
 
         void stopFalling();
+
+        void stand(AuthSettings.Spot spot);
 
         ScheduledExecutorService loop();
 
