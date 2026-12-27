@@ -16,13 +16,7 @@ public record Library(String group, String name, String version, String sha256) 
     public static final String H2 = "h2";
     public static final String BOUNCY_CASTLE = "bcprov-jdk18on";
 
-    public static final Set<String> REDIS = Set.of(
-            "lettuce-core",
-            "netty-codec-dns",
-            "netty-resolver-dns",
-            "reactor-core",
-            "reactive-streams",
-            "redis-authx-core");
+    public static final Set<String> REDIS = Set.of("reactor-core", "reactive-streams");
 
     private static final String LIST = "uxmauth-libraries.txt";
 

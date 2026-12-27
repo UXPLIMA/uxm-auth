@@ -32,12 +32,8 @@ val fetchedModules =
         "org.postgresql:postgresql",
         "com.h2database:h2",
         "org.bouncycastle:bcprov-jdk18on",
-        "io.lettuce:lettuce-core",
-        "io.netty:netty-codec-dns",
-        "io.netty:netty-resolver-dns",
         "io.projectreactor:reactor-core",
         "org.reactivestreams:reactive-streams",
-        "redis.clients.authentication:redis-authx-core",
     )
 
 val libraryList =
