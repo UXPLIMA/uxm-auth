@@ -42,6 +42,7 @@ import com.uxplima.auth.paper.adapter.inbound.screen.Guest;
 import com.uxplima.auth.paper.adapter.inbound.screen.ScreenShower;
 import com.uxplima.auth.paper.adapter.outbound.factor.QrMap;
 import com.uxplima.auth.paper.adapter.outbound.hold.PluginItems;
+import com.uxplima.auth.paper.adapter.outbound.network.NetworkMember;
 import com.uxplima.uxmlib.bedrock.BedrockScreen;
 import com.uxplima.uxmlib.storage.sql.Database;
 import com.uxplima.uxmlib.text.message.Messages;
@@ -148,13 +149,16 @@ final class FactorGraph {
         return new TwoFactorCommand(setup, new FactorLogin(sessions, screen, guests, messages), mailToggle);
     }
 
-    static SecretSeal seal(boolean networked, String secret, Path folder) {
+    static SecretSeal seal(NetworkMember member, Path folder) {
         Path file = folder.resolve(KEY_FILE);
-        if (!networked) {
-            return SecretSeal.fromKeyFile(file, new SecureRandom());
-        }
-        SecretSeal shared =
-                SecretSeal.fromPassphrase(NetworkSecret.parse(secret).encoded());
-        return SecretSeal.readKeyFile(file).map(shared::openingAlso).orElse(shared);
+        Optional<NetworkSecret> secret = member.joined() ? member.secret() : Optional.empty();
+        SecretSeal seal = secret.map(shared -> SecretSeal.fromPassphrase(shared.encoded()))
+                .map(shared ->
+                        SecretSeal.readKeyFile(file).map(shared::openingAlso).orElse(shared))
+                .orElseGet(() -> SecretSeal.fromKeyFile(file, new SecureRandom()));
+        return member.forwarded()
+                .filter(forwarded -> !secret.equals(Optional.of(forwarded)))
+                .map(forwarded -> seal.openingAlso(SecretSeal.fromPassphrase(forwarded.encoded())))
+                .orElse(seal);
     }
 }

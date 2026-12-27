@@ -49,6 +49,8 @@ import com.uxplima.auth.paper.adapter.inbound.staff.DatabaseActions;
 import com.uxplima.auth.paper.adapter.inbound.staff.PerfView;
 import com.uxplima.auth.paper.adapter.inbound.staff.Staff;
 import com.uxplima.auth.paper.adapter.inbound.staff.StaffActions;
+import com.uxplima.auth.paper.adapter.outbound.network.NetworkHealth;
+import com.uxplima.auth.paper.adapter.outbound.network.NetworkMember;
 import com.uxplima.uxmlib.command.annotation.AnnotatedCommands;
 import com.uxplima.uxmlib.command.annotation.CommandMessages;
 import com.uxplima.uxmlib.command.annotation.ConfiguredCommands;
@@ -85,6 +87,7 @@ final class PluginModule {
 
     private final JavaPlugin plugin;
     private final PluginSettings settings;
+    private final NetworkMember member;
     private final ScreenFile screens;
 
     private @Nullable Styler styler;
@@ -108,6 +111,7 @@ final class PluginModule {
         Path dataFolder = plugin.getDataFolder().toPath();
         extractDefaults(dataFolder);
         this.settings = new PluginSettings(dataFolder.resolve("config.conf"));
+        this.member = NetworkMember.of(() -> settings.current().network(), plugin.getLogger());
         this.screens = new ScreenFile(dataFolder.resolve("screens.conf"));
         this.languages = readLanguages();
     }
@@ -115,6 +119,7 @@ final class PluginModule {
     void wire() {
         Scheduler scheduler = new PaperScheduler(plugin);
         reportProblems();
+        member.start();
         this.database = openDatabase();
 
         FilePlayerLanguages chosen =
@@ -152,7 +157,8 @@ final class PluginModule {
                     return graph == null ? 0 : graph.staffing.windowsRead();
                 }),
                 PluginHealth.placeholders(() -> unpublish != null),
-                PluginHealth.websiteHash(() -> settings.current().websiteTable()));
+                PluginHealth.websiteHash(() -> settings.current().websiteTable()),
+                NetworkHealth.of(member));
     }
 
     void shutdown() {
@@ -211,7 +217,7 @@ final class PluginModule {
         Database opened = AuthDatabase.open(settings.current().storage(), plugin.getName());
         try {
             new RecordedScheme(opened).check(settings.current().ownership().uuidScheme());
-            ImportGraph.run(plugin, settings, opened);
+            ImportGraph.run(plugin, settings, member, opened);
         } catch (RuntimeException refused) {
             opened.close();
             throw refused;
@@ -243,6 +249,7 @@ final class PluginModule {
                 plugin,
                 scheduler,
                 settings,
+                member,
                 screens,
                 Objects.requireNonNull(database, "database"),
                 messages,

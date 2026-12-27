@@ -12,7 +12,6 @@ import org.bukkit.Server;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import com.uxplima.auth.adapter.outbound.AuthDatabase;
-import com.uxplima.auth.adapter.outbound.AuthSettings;
 import com.uxplima.auth.adapter.outbound.ImportLayout;
 import com.uxplima.auth.adapter.outbound.PluginSettings;
 import com.uxplima.auth.adapter.outbound.SqlFactors;
@@ -23,13 +22,14 @@ import com.uxplima.auth.application.migrate.MarkPremium;
 import com.uxplima.auth.application.port.ImportSource;
 import com.uxplima.auth.application.premium.PremiumLookup;
 import com.uxplima.auth.paper.adapter.outbound.migrate.YamlImport;
+import com.uxplima.auth.paper.adapter.outbound.network.NetworkMember;
 import com.uxplima.uxmlib.storage.sql.Database;
 
 final class ImportGraph {
 
     private ImportGraph() {}
 
-    static void run(JavaPlugin plugin, PluginSettings settings, Database database) {
+    static void run(JavaPlugin plugin, PluginSettings settings, NetworkMember member, Database database) {
         PluginSettings.Snapshot boot = settings.current();
         PluginSettings.Importing importing = boot.importing();
         if (importing.accounts().source().isEmpty()
@@ -37,9 +37,7 @@ final class ImportGraph {
             return;
         }
         Path folder = plugin.getDataFolder().toPath().toAbsolutePath();
-        AuthSettings.Network network = boot.network();
-        SqlFactors factors = new SqlFactors(
-                database, FactorGraph.seal(network.enabled(), network.secret(), folder), Clock.systemUTC());
+        SqlFactors factors = new SqlFactors(database, FactorGraph.seal(member, folder), Clock.systemUTC());
         try (HttpClient web = HttpClient.newHttpClient()) {
             StartupImport.run(
                     importing,

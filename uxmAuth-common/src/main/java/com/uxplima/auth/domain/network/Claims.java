@@ -9,6 +9,7 @@ import java.util.Base64;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -68,11 +69,20 @@ public final class Claims {
     }
 
     public Reading read(String sealed, Claim.Direction direction, UUID id, String name, String server, Instant now) {
+        Objects.requireNonNull(server, "server");
+        return read(sealed, direction, id, name, claim -> claim.names(server), now);
+    }
+
+    public Reading readForAnyServer(String sealed, Claim.Direction direction, UUID id, String name, Instant now) {
+        return read(sealed, direction, id, name, claim -> true, now);
+    }
+
+    private Reading read(
+            String sealed, Claim.Direction direction, UUID id, String name, Predicate<Claim> forHere, Instant now) {
         Objects.requireNonNull(sealed, "sealed");
         Objects.requireNonNull(direction, "direction");
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(name, "name");
-        Objects.requireNonNull(server, "server");
         Objects.requireNonNull(now, "now");
         int dot = sealed.indexOf('.');
         Optional<byte[]> text = decode(dot < 0 ? "" : sealed.substring(0, dot));
@@ -96,7 +106,7 @@ public final class Claims {
         if (!read.id().equals(id) || !read.name().equals(name)) {
             return new Reading.Refused(ClaimRefusal.NOT_THIS_PLAYER);
         }
-        if (!read.names(server)) {
+        if (!forHere.test(read)) {
             return new Reading.Refused(ClaimRefusal.WRONG_SERVER);
         }
         if (!seen.first(read.nonce(), read.issued().plus(fresh), now)) {

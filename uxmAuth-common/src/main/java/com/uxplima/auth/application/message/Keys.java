@@ -78,6 +78,17 @@ public enum Keys implements MessageKey {
     DOCTOR_CHECK_WINDOWS("admin.doctor.check.windows", "menus"),
     DOCTOR_CHECK_PLACEHOLDERS("admin.doctor.check.placeholders", "placeholders"),
     DOCTOR_CHECK_WEBSITE_HASH("admin.doctor.check.website-hash", "website password"),
+    DOCTOR_CHECK_NETWORK("admin.doctor.check.network", "network"),
+    DOCTOR_NETWORK_OFF("admin.doctor.network.off", "off"),
+    DOCTOR_NETWORK_IGNORED(
+            "admin.doctor.network.ignored",
+            "the proxy passes logins on, but <plain>network.enabled</plain> is false here, so players are asked the password again"),
+    DOCTOR_NETWORK_QUIET("admin.doctor.network.quiet", "on; no player has come through the proxy yet"),
+    DOCTOR_NETWORK_ON("admin.doctor.network.on", "on, and the proxy calls this server <name>"),
+    DOCTOR_NETWORK_REFUSED(
+            "admin.doctor.network.refused", "the last login the proxy passed on was refused; the console says why"),
+    DOCTOR_NETWORK_NO_SECRET(
+            "admin.doctor.network.no-secret", "<plain>network.enabled</plain> is true, but there is no secret"),
     DOCTOR_WEBSITE_HASH_SET("admin.doctor.website-hash.set", "<plain>website-table.hash</plain>: <hash>"),
     DOCTOR_WEBSITE_HASH_OFF("admin.doctor.website-hash.off", "off"),
     DOCTOR_LANGUAGES_NONE(

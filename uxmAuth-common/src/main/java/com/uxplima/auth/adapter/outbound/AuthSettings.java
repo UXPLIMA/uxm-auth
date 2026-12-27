@@ -14,6 +14,7 @@ import com.uxplima.auth.domain.hash.HashAlgorithm;
 import com.uxplima.auth.domain.network.AfterLogin;
 import com.uxplima.auth.domain.network.Balance;
 import com.uxplima.auth.domain.network.Destinations;
+import com.uxplima.auth.domain.network.Joining;
 import com.uxplima.auth.domain.network.Route;
 import com.uxplima.auth.domain.password.CharClass;
 import com.uxplima.auth.domain.premium.ConflictStrategy;
@@ -130,7 +131,7 @@ public final class AuthSettings {
     public record Bedrock(boolean autoLogin) {}
 
     public record Network(
-            boolean enabled,
+            Joining joining,
             String secret,
             String serverName,
             Duration claimFor,
@@ -141,6 +142,7 @@ public final class AuthSettings {
             Spot limboSpawn,
             Redis redis) {
         public Network {
+            Objects.requireNonNull(joining, "joining");
             Objects.requireNonNull(secret, "secret");
             Objects.requireNonNull(serverName, "serverName");
             Objects.requireNonNull(claimFor, "claimFor");
@@ -150,15 +152,11 @@ public final class AuthSettings {
             Objects.requireNonNull(limboFile, "limboFile");
             Objects.requireNonNull(limboSpawn, "limboSpawn");
             Objects.requireNonNull(redis, "redis");
-            if (enabled && secret.isBlank()) {
-                throw new IllegalArgumentException("network.enabled is true and network.secret is empty. The proxy"
-                        + " writes the secret into its own data folder on its first start: copy it here.");
-            }
         }
 
         @Override
         public String toString() {
-            return "Network[enabled=" + enabled + ", serverName=" + serverName + ", claimFor=" + claimFor + "]";
+            return "Network[joining=" + joining + ", serverName=" + serverName + ", claimFor=" + claimFor + "]";
         }
     }
 
