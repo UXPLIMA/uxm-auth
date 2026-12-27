@@ -118,6 +118,10 @@ public final class ChannelReports implements Reports, Listener {
             }
             return;
         }
+        String server = here.get();
+        if (server.isBlank()) {
+            return;
+        }
         claims.get()
                 .ifPresent(signer -> player.sendPluginMessage(
                         plugin,
@@ -126,7 +130,7 @@ public final class ChannelReports implements Reports, Listener {
                                         new Claim(
                                                 player.getUniqueId(),
                                                 player.getName(),
-                                                here.get(),
+                                                server,
                                                 standing,
                                                 clock.instant(),
                                                 UUID.randomUUID().toString()),

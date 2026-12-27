@@ -20,6 +20,7 @@ import com.uxplima.auth.application.account.PurgeInactive;
 import com.uxplima.auth.domain.hash.HashAlgorithm;
 import com.uxplima.auth.domain.network.AfterLogin;
 import com.uxplima.auth.domain.network.Balance;
+import com.uxplima.auth.domain.network.Joining;
 import com.uxplima.auth.domain.network.Route;
 import com.uxplima.auth.domain.password.CharClass;
 import com.uxplima.auth.domain.premium.ConflictStrategy;
@@ -112,7 +113,7 @@ final class SettingsReader {
 
     static AuthSettings.Network network(HoconConfig config) {
         return new AuthSettings.Network(
-                config.getBoolean("network.enabled", false),
+                Joining.parse(config.getString("network.enabled", "auto")),
                 config.getString("network.secret", "").trim(),
                 config.getString("network.server-name", "").trim(),
                 Duration.ofSeconds(positive(config, "network.claim-seconds", 30)),

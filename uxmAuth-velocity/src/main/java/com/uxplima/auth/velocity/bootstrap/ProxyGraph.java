@@ -85,6 +85,7 @@ import com.uxplima.auth.velocity.adapter.inbound.RemovedAccounts;
 import com.uxplima.auth.velocity.adapter.inbound.ReportListener;
 import com.uxplima.auth.velocity.adapter.inbound.RouteListener;
 import com.uxplima.auth.velocity.adapter.inbound.Waiters;
+import com.uxplima.auth.velocity.adapter.outbound.ForwardingSecret;
 import com.uxplima.auth.velocity.adapter.outbound.ProxyCommands;
 import com.uxplima.auth.velocity.adapter.outbound.ProxySecret;
 import com.uxplima.auth.velocity.adapter.outbound.event.VelocityEvents;
@@ -166,7 +167,7 @@ final class ProxyGraph implements AutoCloseable {
         settings.current().websiteTable().weakHashWarning().ifPresent(logger::warn);
         ProxyDoor door = door(settings, accounts, new SqlDisputes(database), clock);
         NetworkSecret secret = secret(settings);
-        SqlFactors factors = new SqlFactors(database, SecretSeal.fromPassphrase(secret.encoded()), clock);
+        SqlFactors factors = new SqlFactors(database, seal(secret), clock);
         SqlRememberedSessions remembered = new SqlRememberedSessions(database, clock);
         Remember remember = new Remember(
                 remembered,
@@ -463,14 +464,33 @@ final class ProxyGraph implements AutoCloseable {
         return online;
     }
 
+    private SecretSeal seal(NetworkSecret secret) {
+        SecretSeal seal = SecretSeal.fromPassphrase(secret.encoded());
+        return ForwardingSecret.of(proxy.getConfiguration())
+                .filter(forwarded -> !forwarded.equals(secret))
+                .map(forwarded -> seal.openingAlso(SecretSeal.fromPassphrase(forwarded.encoded())))
+                .orElse(seal);
+    }
+
     private NetworkSecret secret(PluginSettings settings) {
-        ProxySecret.Loaded loaded =
-                ProxySecret.loadOrCreate(folder, settings.current().network().secret());
-        if (loaded.created()) {
-            logger.info(
-                    "This proxy made the network secret and wrote it to {}. Copy it into network.secret in"
-                            + " config.conf on every server behind this proxy, and set network.enabled to true there.",
-                    loaded.file());
+        ProxySecret.Loaded loaded = ProxySecret.loadOrCreate(
+                folder, settings.current().network().secret(), ForwardingSecret.of(proxy.getConfiguration()));
+        switch (loaded.origin()) {
+            case WRITTEN -> logger.info("The network is signed with network.secret.");
+            case FILE ->
+                logger.info(
+                        "The network is signed with the secret in {}. Every server behind this proxy has it in"
+                                + " network.secret.",
+                        loaded.file());
+            case FORWARDING ->
+                logger.info(
+                        "The network is signed with a key made from Velocity's forwarding secret. The servers behind"
+                                + " this proxy make the same one, so there is nothing to copy.");
+            case CREATED ->
+                logger.info(
+                        "This proxy made the network secret and wrote it to {}. Copy it into network.secret in"
+                                + " network.conf on every server behind this proxy.",
+                        loaded.file());
         }
         return loaded.secret();
     }

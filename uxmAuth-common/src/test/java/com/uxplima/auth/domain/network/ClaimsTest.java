@@ -216,4 +216,29 @@ class ClaimsTest {
         assertThat(bulletins.open(proxy.sign(claim("lobby", "one"), Claim.Direction.TO_SERVER), NOW))
                 .isEqualTo(Optional.empty());
     }
+
+    @Test
+    void aServerWithoutANameTakesAClaimAndReadsItsNameFromIt() {
+        String sealed = proxy.sign(claim("survival", "nameless"), Claim.Direction.TO_SERVER);
+
+        assertThat(lobby.readForAnyServer(sealed, Claim.Direction.TO_SERVER, ID, NAME, NOW.plusSeconds(1)))
+                .isInstanceOfSatisfying(
+                        Claims.Reading.Valid.class,
+                        valid -> assertThat(valid.claim().server()).isEqualTo("survival"));
+    }
+
+    @Test
+    void aServerWithoutANameStillChecksTheRest() {
+        String sealed = proxy.sign(claim("survival", "twice"), Claim.Direction.TO_SERVER);
+        Instant soon = NOW.plusSeconds(1);
+
+        assertThat(lobby.readForAnyServer(sealed, Claim.Direction.TO_SERVER, ID, "Alex", soon))
+                .isEqualTo(new Claims.Reading.Refused(ClaimRefusal.NOT_THIS_PLAYER));
+        assertThat(lobby.readForAnyServer(sealed, Claim.Direction.TO_SERVER, ID, NAME, NOW.plusSeconds(60)))
+                .isEqualTo(new Claims.Reading.Refused(ClaimRefusal.STALE));
+        assertThat(lobby.readForAnyServer(sealed, Claim.Direction.TO_SERVER, ID, NAME, soon))
+                .isInstanceOf(Claims.Reading.Valid.class);
+        assertThat(lobby.readForAnyServer(sealed, Claim.Direction.TO_SERVER, ID, NAME, soon))
+                .isEqualTo(new Claims.Reading.Refused(ClaimRefusal.REPLAYED));
+    }
 }

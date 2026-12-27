@@ -14,7 +14,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -96,8 +95,6 @@ import com.uxplima.auth.application.staff.Unregister;
 import com.uxplima.auth.domain.hash.Hashing;
 import com.uxplima.auth.domain.network.Bulletins;
 import com.uxplima.auth.domain.network.Claims;
-import com.uxplima.auth.domain.network.NetworkSecret;
-import com.uxplima.auth.domain.network.Nonces;
 import com.uxplima.auth.domain.state.AuthState;
 import com.uxplima.auth.paper.adapter.inbound.account.BackupPasswordNotice;
 import com.uxplima.auth.paper.adapter.inbound.account.BedrockBackupForm;
@@ -189,6 +186,7 @@ import com.uxplima.auth.paper.adapter.outbound.log.PasswordLogFilter;
 import com.uxplima.auth.paper.adapter.outbound.log.PasswordLogFilters;
 import com.uxplima.auth.paper.adapter.outbound.log.PasswordMask;
 import com.uxplima.auth.paper.adapter.outbound.network.ChannelReports;
+import com.uxplima.auth.paper.adapter.outbound.network.NetworkMember;
 import com.uxplima.auth.paper.adapter.outbound.world.LoginWorld;
 import com.uxplima.auth.paper.adapter.outbound.world.NameMarkCheck;
 import com.uxplima.uxmlib.bedrock.BedrockScreen;
@@ -264,9 +262,7 @@ final class AuthGraph implements AutoCloseable {
     private static final int DISCORD_QUEUE = 100;
 
     private final ChannelReports channelReports;
-    private final AtomicBoolean namelessWarned = new AtomicBoolean();
-
-    private final Nonces seenClaims = new Nonces();
+    private final NetworkMember member;
 
     private final ServerHellos hellos;
     private final PremiumLookup lookup;
@@ -275,6 +271,7 @@ final class AuthGraph implements AutoCloseable {
             Plugin plugin,
             Scheduler scheduler,
             PluginSettings settings,
+            NetworkMember member,
             ScreenFile screenFile,
             Database database,
             Messages messages,
@@ -282,20 +279,15 @@ final class AuthGraph implements AutoCloseable {
             ConfiguredCommands commands) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.member = Objects.requireNonNull(member, "member");
         Path folder = plugin.getDataFolder().toPath();
         this.countries = new CountryBook(folder);
         this.countryUpkeep = countryUpkeep(plugin, settings, countries, folder);
         PluginSettings.Snapshot boot = settings.current();
         AuthSettings.Lane sizes = boot.lane();
         this.lane = new HashingLane(sizes.threads(), sizes.maxThreads(), sizes.queue());
-        requireServerName(boot.network());
-        this.channelReports = new ChannelReports(
-                plugin,
-                () -> claims(settings),
-                () -> settings.current().network().serverName(),
-                Clock.systemUTC(),
-                scheduler,
-                messages);
+        this.channelReports =
+                new ChannelReports(plugin, member::claims, member::name, Clock.systemUTC(), scheduler, messages);
         Hashing hashing = boot.hashers().observed(timings::start, spent -> timings.record(Timings.Kind.HASHING, spent));
         this.blysis = boot.blysis().enabled()
                 ? BlysisAccounts.open(
@@ -447,14 +439,8 @@ final class AuthGraph implements AutoCloseable {
                 new Captchas(() -> settings.current().protection().captcha(), new SecureRandom(), Instant::now);
         CaptchaScreen captcha =
                 new CaptchaScreen(captchas, screens, shower, messages, captchaHand(plugin, settings, pluginItems));
-        AuthSettings.Network network = settings.current().network();
         SqlFactors factorTable = new SqlFactors(
-                database,
-                FactorGraph.seal(
-                        network.enabled(),
-                        network.secret(),
-                        plugin.getDataFolder().toPath()),
-                Clock.systemUTC());
+                database, FactorGraph.seal(member, plugin.getDataFolder().toPath()), Clock.systemUTC());
         SqlEmails emailTable = new SqlEmails(database, Clock.systemUTC());
         this.factorStates = new FactorStates(factorTable, emailTable);
         this.mail = new MailGraph(
@@ -644,13 +630,7 @@ final class AuthGraph implements AutoCloseable {
                         plugin.getServer()::createProfile,
                         () -> settings.current().ownership().crackedMark(),
                         boot.ownership().uuidScheme(),
-                        new NetworkDoor(
-                                () -> claims(settings),
-                                () -> settings.current().network().serverName(),
-                                accounts::findById,
-                                proxyClients::told,
-                                clock,
-                                plugin.getLogger()),
+                        new NetworkDoor(member, accounts::findById, proxyClients::told, clock, plugin.getLogger()),
                         addressRules,
                         remember::resumes,
                         factors.secondStep),
@@ -788,7 +768,7 @@ final class AuthGraph implements AutoCloseable {
                                 scheduler,
                                 messages),
                         name -> waitsHere(plugin, gate, name),
-                        () -> claims(settings).isPresent()),
+                        () -> member.claims().isPresent()),
                 action -> settings.current().staff().allowsInGame(action),
                 alerts::staffActed);
         this.recover =
@@ -927,31 +907,6 @@ final class AuthGraph implements AutoCloseable {
         return online != null ? hold.isHeld(online) : dialogs.waitsAs(name);
     }
 
-    private Optional<Claims> claims(PluginSettings settings) {
-        AuthSettings.Network network = settings.current().network();
-        if (!network.enabled()) {
-            return Optional.empty();
-        }
-        if (network.serverName().isBlank()) {
-            if (!namelessWarned.getAndSet(true)) {
-                plugin.getLogger()
-                        .severe("network.enabled is true and network.server-name is empty, so no claim of the proxy"
-                                + " is taken and every player is asked the password. Set it to this server's name"
-                                + " in the proxy's list and reload.");
-            }
-            return Optional.empty();
-        }
-        namelessWarned.set(false);
-        return Optional.of(new Claims(NetworkSecret.parse(network.secret()), network.claimFor(), seenClaims));
-    }
-
-    private static void requireServerName(AuthSettings.Network network) {
-        if (network.enabled() && network.serverName().isBlank()) {
-            throw new IllegalStateException("network.enabled is true and network.server-name is empty. Set it to"
-                    + " this server's name in the proxy's list: the proxy writes every claim for one server.");
-        }
-    }
-
     private LoginRecords.Landed afterLogin(
             Plugin plugin,
             PluginSettings settings,
@@ -995,7 +950,7 @@ final class AuthGraph implements AutoCloseable {
     }
 
     private NetworkEvents bulletins(PluginSettings settings, java.util.logging.Logger logger) {
-        return claims(settings)
+        return member.claims()
                 .map(claims -> NetworkBulletins.open(
                         settings.current().network().redis(), new Bulletins(claims), logger::warning))
                 .orElseGet(LocalEvents::new);
