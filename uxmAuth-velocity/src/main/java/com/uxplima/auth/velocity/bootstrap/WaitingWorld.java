@@ -144,6 +144,8 @@ final class WaitingWorld implements AutoCloseable {
                         reach,
                         () -> leftTheWorld.accept(player)),
                 () -> settings.current().timeouts(),
+                settings.current().network().limboSpawn(),
+                () -> settings.current().hold().movement(),
                 player -> words.render(player, Keys.KICK_TIMEOUT),
                 logger);
         proxy.getEventManager().register(plugin, wait);

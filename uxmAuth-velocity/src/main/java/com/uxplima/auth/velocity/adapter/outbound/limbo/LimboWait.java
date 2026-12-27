@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -40,6 +41,8 @@ public final class LimboWait {
     private final Function<Player, Optional<Waiter>> waits;
     private final Visits visits;
     private final Supplier<AuthSettings.Timeouts> timeouts;
+    private final AuthSettings.Spot spawn;
+    private final BooleanSupplier still;
     private final Function<Player, Component> timeUp;
     private final Logger logger;
 
@@ -48,12 +51,16 @@ public final class LimboWait {
             Function<Player, Optional<Waiter>> waits,
             Visits visits,
             Supplier<AuthSettings.Timeouts> timeouts,
+            AuthSettings.Spot spawn,
+            BooleanSupplier still,
             Function<Player, Component> timeUp,
             Logger logger) {
         this.room = Objects.requireNonNull(room, "room");
         this.waits = Objects.requireNonNull(waits, "waits");
         this.visits = Objects.requireNonNull(visits, "visits");
         this.timeouts = Objects.requireNonNull(timeouts, "timeouts");
+        this.spawn = Objects.requireNonNull(spawn, "spawn");
+        this.still = Objects.requireNonNull(still, "still");
         this.timeUp = Objects.requireNonNull(timeUp, "timeUp");
         this.logger = Objects.requireNonNull(logger, "logger");
     }
@@ -73,6 +80,8 @@ public final class LimboWait {
 
         private final Player player;
         private final Waiter waiter;
+        private LimboKit.@Nullable Inside standing;
+        private final HeldSpot held = new HeldSpot(spawn);
         private @Nullable LimboVisit visit;
         private @Nullable ScheduledFuture<?> deadline;
         private @Nullable ScheduledFuture<?> reminders;
@@ -84,6 +93,7 @@ public final class LimboWait {
 
         @Override
         public void arrive(LimboKit.Inside inWorld) {
+            standing = inWorld;
             inWorld.stopFalling();
             ScheduledExecutorService loop = inWorld.loop();
             LimboVisit made = visits.visit(player, waiter, new WorldExit(player, inWorld, loop));
@@ -108,7 +118,23 @@ public final class LimboWait {
         }
 
         @Override
+        public void moved(double x, double y, double z) {
+            LimboKit.Inside inWorld = standing;
+            if (inWorld == null || !still.getAsBoolean() || !held.isLeftBy(x, y, z)) {
+                return;
+            }
+            inWorld.stand(held.spot());
+            inWorld.stopFalling();
+        }
+
+        @Override
+        public void looked(float yaw, float pitch) {
+            held.look(yaw, pitch);
+        }
+
+        @Override
         public void left() {
+            standing = null;
             cancel(deadline);
             cancel(reminders);
             LimboVisit made = visit;
