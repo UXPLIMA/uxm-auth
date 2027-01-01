@@ -45,6 +45,7 @@ public final class DoorListener {
     private final SecondStep secondStep;
     private final Function<UUID, Optional<Player>> online;
     private final Waiters waiters;
+    private final Vouching vouching;
 
     private final Set<InetSocketAddress> settledEarly = ConcurrentHashMap.newKeySet();
 
@@ -107,6 +108,22 @@ public final class DoorListener {
             SecondStep secondStep,
             Function<UUID, Optional<Player>> online,
             Waiters waiters) {
+        this(door, admission, remember, accounts, sessions, words, logger, secondStep, online, waiters, Vouching.NONE);
+    }
+
+    public DoorListener(
+            ProxyDoor door,
+            Admission admission,
+            Remember remember,
+            Function<UUID, Optional<Account>> accounts,
+            ProxySessions sessions,
+            DoorWords words,
+            Logger logger,
+            SecondStep secondStep,
+            Function<UUID, Optional<Player>> online,
+            Waiters waiters,
+            Vouching vouching) {
+        this.vouching = Objects.requireNonNull(vouching, "vouching");
         this.waiters = Objects.requireNonNull(waiters, "waiters");
         this.online = Objects.requireNonNull(online, "online");
         this.door = Objects.requireNonNull(door, "door");
@@ -253,8 +270,9 @@ public final class DoorListener {
         Optional<Refusal> refusal =
                 switch (door.arrival(player.getRemoteAddress()).orElse(null)) {
                     case ProxyDoor.Arrival.Usual usual -> {
-                        if (!settledEarly.remove(player.getRemoteAddress())) {
-                            waitOrResume(player.getUniqueId(), player.getUsername(), player, usual);
+                        if (!settledEarly.remove(player.getRemoteAddress())
+                                && !waitOrResume(player.getUniqueId(), player.getUsername(), player, usual)) {
+                            event.setResult(ResultedEvent.ComponentResult.denied(words.alreadyOnline()));
                         }
                         yield Optional.empty();
                     }
@@ -306,7 +324,12 @@ public final class DoorListener {
         if (!hold(remote, profile, taken)) {
             return new Early.Taken();
         }
-        waitOrResume(profile.getId(), profile.getName(), player, usual);
+        if (!waitOrResume(profile.getId(), profile.getName(), player, usual)) {
+            if (player.isActive()) {
+                turnedAway.add(remote);
+            }
+            return new Early.Taken();
+        }
         settledEarly.add(remote);
         return sessions.waitsAtTheProxy(profile.getId()) ? new Early.Waits(profile) : new Early.Free();
     }
@@ -334,20 +357,65 @@ public final class DoorListener {
         return true;
     }
 
-    private void waitOrResume(UUID id, String name, Player player, ProxyDoor.Arrival.Usual usual) {
-        sessions.waiting(id, new Claim.Waiting(usual.unverified(), usual.explain(), usual.marked()));
+    private boolean waitOrResume(UUID id, String name, Player player, ProxyDoor.Arrival.Usual usual) {
+        Claim.Waiting waiting = new Claim.Waiting(usual.unverified(), usual.explain(), usual.marked());
+        sessions.waiting(id, waiting);
+        Account account = accounts.apply(id)
+                .filter(found -> found.name().value().equals(name))
+                .filter(found -> found.password() != null)
+                .orElse(null);
+        if (account == null) {
+            return true;
+        }
+        String address = player.getRemoteAddress().getAddress().getHostAddress();
         String host =
                 player.getVirtualHost().map(InetSocketAddress::getHostString).orElse("");
-        accounts.apply(id)
-                .filter(account -> account.name().value().equals(name))
-                .filter(account -> account.password() != null)
-                .filter(account -> remember.resumes(
-                        account.id(), player.getRemoteAddress().getAddress().getHostAddress(), host))
-                .ifPresent(account -> passed(id, account, AuthMethod.SESSION));
+        boolean vouched = vouched(player, account);
+        boolean resumes = !vouched && remember.resumes(id, address, host);
+        boolean owesTheCode =
+                (vouched || resumes) && secondStep.asks(account, vouched ? AuthMethod.PASSWORD : AuthMethod.SESSION);
+        if (vouched && !owesTheCode) {
+            record(account, address);
+        }
+        if (!player.isActive() || heldByAnother(player, id)) {
+            return false;
+        }
+        sessions.waiting(id, waiting);
+        if (vouched || resumes) {
+            stands(id, vouched ? AuthMethod.FORCED : AuthMethod.SESSION, owesTheCode);
+        }
+        return true;
+    }
+
+    private boolean vouched(Player player, Account account) {
+        try {
+            return vouching.vouches(player, account);
+        } catch (RuntimeException failure) {
+            logger.warn(
+                    "Could not ask whether {} is vouched for; the player logs in as usual.",
+                    printable(account.name().value()),
+                    failure);
+            return false;
+        }
+    }
+
+    private void record(Account account, String address) {
+        try {
+            vouching.letIn(account, address);
+        } catch (RuntimeException failure) {
+            logger.warn(
+                    "Could not record the login of {}.",
+                    printable(account.name().value()),
+                    failure);
+        }
     }
 
     private void passed(UUID id, Account account, AuthMethod method) {
-        if (secondStep.asks(account, method)) {
+        stands(id, method, secondStep.asks(account, method));
+    }
+
+    private void stands(UUID id, AuthMethod method, boolean owesTheCode) {
+        if (owesTheCode) {
             sessions.code(id, method);
         } else {
             sessions.loggedIn(id, method);
@@ -369,11 +437,14 @@ public final class DoorListener {
     }
 
     private void forget(Player player, UUID id) {
-        if (online.apply(id).filter(held -> held != player).isPresent()
-                || waiters.heldByAnother(player.getRemoteAddress(), id)) {
+        if (heldByAnother(player, id) || waiters.heldByAnother(player.getRemoteAddress(), id)) {
             return;
         }
         sessions.forget(id);
+    }
+
+    private boolean heldByAnother(Player player, UUID id) {
+        return online.apply(id).filter(held -> held != player).isPresent();
     }
 
     public void leftTheWorld(Player player) {

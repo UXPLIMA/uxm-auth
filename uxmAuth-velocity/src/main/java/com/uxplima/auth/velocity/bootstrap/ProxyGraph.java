@@ -84,6 +84,7 @@ import com.uxplima.auth.velocity.adapter.inbound.ProxySessions;
 import com.uxplima.auth.velocity.adapter.inbound.RemovedAccounts;
 import com.uxplima.auth.velocity.adapter.inbound.ReportListener;
 import com.uxplima.auth.velocity.adapter.inbound.RouteListener;
+import com.uxplima.auth.velocity.adapter.inbound.Vouching;
 import com.uxplima.auth.velocity.adapter.inbound.Waiters;
 import com.uxplima.auth.velocity.adapter.outbound.ForwardingSecret;
 import com.uxplima.auth.velocity.adapter.outbound.ProxyCommands;
@@ -386,7 +387,11 @@ final class ProxyGraph implements AutoCloseable {
                 logger,
                 steps.secondStep(),
                 proxy::getPlayer,
-                new Waiters(clock, () -> longestWait(settings.current().timeouts())));
+                new Waiters(clock, () -> longestWait(settings.current().timeouts())),
+                new Vouching(
+                        fired::vouched,
+                        accounts::closed,
+                        (account, address) -> accounts.recordLogin(account, clock.instant(), address)));
         this.settleEarly = doorListener::settleEarly;
         this.leftTheWorld = doorListener::leftTheWorld;
         register(doorListener);

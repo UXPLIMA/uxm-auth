@@ -13,6 +13,7 @@ import com.uxplima.auth.api.velocity.event.LoginEvent;
 import com.uxplima.auth.api.velocity.event.PreLoginEvent;
 import com.uxplima.auth.api.velocity.event.PreRegisterEvent;
 import com.uxplima.auth.api.velocity.event.RegisterEvent;
+import com.uxplima.auth.api.velocity.event.VouchEvent;
 import com.uxplima.auth.application.SessionsAuthApi;
 import com.uxplima.auth.application.port.AuthEvents;
 import com.uxplima.auth.domain.account.AccountKind;
@@ -52,6 +53,12 @@ public final class VelocityEvents implements AuthEvents {
             bus.ask(event).join();
             return event.refusal();
         });
+    }
+
+    public boolean vouched(Player player, UUID account, String name) {
+        VouchEvent event = new VouchEvent(player, account, name);
+        bus.ask(event).join();
+        return event.vouched();
     }
 
     @Override
