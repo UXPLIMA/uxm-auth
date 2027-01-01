@@ -165,8 +165,13 @@ public final class LimboVisit {
             case LimboLogin.Outcome.In in -> {
                 if (over.compareAndSet(false, true)) {
                     released.set(true);
+                    boolean vouched = sessions.passed(id)
+                            .filter(AuthMethod.FORCED::equals)
+                            .isPresent();
                     sessions.loggedIn(id, in.method());
-                    remember.loggedIn(id, address, host);
+                    if (!vouched) {
+                        remember.loggedIn(id, address, host);
+                    }
                     login.leave(id, opening);
                     exit.release();
                 }
